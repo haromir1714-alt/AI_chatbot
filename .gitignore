@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/
+*.log
+
+# Project handoff: generated environments, raw data and local backups
+/.venv/
+/venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+/data/
+/models/
+/.ollama/
+*.log
+*.bak*
+*.zip
+/tmp/

@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "created_kst": "2026-11-29T19:47:36+09:00",
+  "python": "3.12.10",
+  "models": [
+    "qwen3:4b-instruct-2507-q4_K_M",
+    "qwen3-embedding:0.6b"
+  ],
+  "model_digests": {
+    "qwen3-embedding:0.6b": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "qwen3:4b-instruct-2507-q4_K_M": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0"
+  },
+  "embedding_dimension": 1024,
+  "stores": [
+    {
+      "id": "718a42b06f7e4c0ca88c3dfdce55dcec",
+      "path": "handoff/stores/718a42b06f7e4c0ca88c3dfdce55dcec.json",
+      "sha256": "707d8c4f3c284d5b1f7083518db7e4585083bde70650a075781dfd71b2924b4d",
+      "source": "sample://library_guide",
+      "title": "가상 도서관 안내 (시험용)",
+      "chunks": 5
+    },
+    {
+      "id": "2a801a94f2b540bd8e0895db19f53ad4",
+      "path": "handoff/stores/2a801a94f2b540bd8e0895db19f53ad4.json",
+      "sha256": "c095bc7ccd4a84674edbe5fbc53ecf7173562af4b4e09854fff105d77628aa2d",
+      "source": "sample://evening_library_guide",
+      "title": "가상 야간 도서관 안내 (범위 시험용)",
+      "chunks": 4
+    },
+    {
+      "id": "3649a874f53a4fc6bd55d3ab81ec9d01",
+      "path": "handoff/stores/3649a874f53a4fc6bd55d3ab81ec9d01.json",
+      "sha256": "5000d6f51aceb38dede24d5b590c901ec1b0bcf0cc7a93d6ef811f758d4036a0",
+      "source": "https://docs.python.org/3.12/tutorial/datastructures.html#more-on-lists",
+      "title": "Python 3.12 list methods (공식 문서 발췌)",
+      "chunks": 11
+    }
+  ]
+}

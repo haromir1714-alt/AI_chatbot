@@ -1,0 +1,26 @@
+:root {font-family: "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; color:#172b36; background:#f5f3ed; line-height:1.7;}
+* {box-sizing:border-box;}
+main {max-width:860px; margin:54px auto; padding:0 28px;}
+.eyebrow {color:#007e7a; font-weight:700; letter-spacing:.04em;}
+h1 {font-size:clamp(30px,5vw,46px); line-height:1.3; margin:16px 0;}
+.intro {color:#596c74;}
+.notice {border-left:3px solid #007e7a; padding:10px 18px; background:#e8efea;}
+#status {font-size:14px; color:#596c74;}
+label {display:block; font-weight:700; margin:24px 0 8px;}
+textarea {width:100%; padding:14px; border:1px solid #aab8b7; border-radius:8px; font:inherit; background:#fff; resize:vertical;}
+select {width:100%; padding:12px; border:1px solid #aab8b7; border-radius:8px; font:inherit; background:#fff; color:#172b36;}
+button {margin-top:12px; padding:11px 22px; border:0; border-radius:7px; background:#007e7a; color:white; font:inherit; cursor:pointer;}
+button:disabled {opacity:.65; cursor:wait;}
+:focus-visible {outline:3px solid #b67a20; outline-offset:3px;}
+section {margin-top:32px; border-top:1px solid #cdd5d3; padding-top:12px;}
+h2 {font-size:21px;}
+#answer {white-space:pre-wrap; overflow-wrap:anywhere; min-height:90px;}
+#answer-state {color:#007e7a; font-size:14px;}
+#sources {list-style:none; padding:0;}
+#sources li {padding:14px 0; border-top:1px solid #cdd5d3; overflow-wrap:anywhere;}
+#sources p {white-space:pre-wrap; margin:8px 0;}
+#sources small {color:#596c74;}
+details {margin:28px 0; border-top:1px solid #cdd5d3; padding-top:16px;}
+summary {cursor:pointer; font-weight:700;}
+pre {font:inherit; font-size:14px; white-space:pre-wrap; overflow-wrap:anywhere; padding:14px 0;}
+footer {font-size:13px; color:#596c74; border-top:1px solid #cdd5d3; padding:18px 0;}

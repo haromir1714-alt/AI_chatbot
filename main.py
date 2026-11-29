@@ -1,0 +1,236 @@
+"""로컬 연결 확인 서버. Python 기본 모듈만 사용한다.
+
+실행: 가상환경의 python.exe main.py
+"""
+import http.client
+import json
+import socket
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from document_registry import get_document, list_documents
+from knowledge_store import embed_texts
+from rag import answer_question
+
+BASE = Path(__file__).resolve().parent
+MODEL = "qwen3:4b-instruct-2507-q4_K_M"
+MAX_BODY = 16384
+MAX_RESPONSE = 1024 * 1024
+
+
+def call_rag(store, message):
+    vector = embed_texts([message])[0]
+    return answer_question(store, message, vector)
+
+
+class AppError(Exception):
+    def __init__(self, status, detail):
+        self.status = status
+        self.detail = detail
+        super().__init__(detail)
+
+
+def call_ollama(message):
+    """로컬 Ollama에만 요청한다. 프록시와 리다이렉트를 사용하지 않는다."""
+    connection = http.client.HTTPConnection("127.0.0.1", 11434, timeout=120)
+    payload = json.dumps({
+        "model": MODEL, "prompt": message, "stream": False,
+        "options": {"num_predict": 512},
+    }, ensure_ascii=False).encode("utf-8")
+    try:
+        connection.request("POST", "/api/generate", body=payload,
+                           headers={"Content-Type": "application/json"})
+        response = connection.getresponse()
+        if response.status == 404:
+            raise AppError(503, "필요한 모델이 없습니다. ollama list 결과를 확인해 주세요.")
+        if response.status != 200:
+            raise AppError(502, "Ollama가 요청을 처리하지 못했습니다.")
+        raw = response.read(MAX_RESPONSE + 1)
+        if len(raw) > MAX_RESPONSE:
+            raise AppError(502, "Ollama 응답 크기가 허용 범위를 초과했습니다.")
+        try:
+            data = json.loads(raw)
+        except (ValueError, UnicodeError):
+            raise AppError(502, "Ollama 응답 형식을 확인할 수 없습니다.")
+        if not isinstance(data, dict) or not isinstance(data.get("response"), str) or not data["response"].strip():
+            raise AppError(502, "Ollama에서 비어 있거나 잘못된 응답을 받았습니다.")
+        return data["response"]
+    except (TimeoutError, socket.timeout):
+        raise AppError(504, "AI 응답 대기 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.")
+    except (OSError, http.client.HTTPException):
+        raise AppError(503, "Ollama에 연결하지 못했습니다. Ollama 실행 상태를 확인해 주세요.")
+    finally:
+        connection.close()
+
+
+class LocalServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = False
+
+    def __init__(self, address, model_call=None, data_root=None, rag_call=None):
+        super().__init__(address, Handler)
+        self.model_call = call_ollama if model_call is None else model_call
+        self.model_lock = threading.Lock()
+        self.data_root = BASE / 'data/search_check_runs' if data_root is None else Path(data_root)
+        self.rag_call = call_rag if rag_call is None else rag_call
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "CustomAI/0.2.0"
+    sys_version = ""
+
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(10)
+
+    def send_bytes(self, status, body, content_type):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (OSError, TimeoutError):
+            pass  # 브라우저가 연결을 닫은 경우 재전송하지 않는다.
+
+    def send_json(self, status, data):
+        self.send_bytes(status, json.dumps(data, ensure_ascii=False).encode("utf-8"),
+                        "application/json; charset=utf-8")
+
+    def host_ok(self):
+        port = self.server.server_address[1]
+        allowed = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        if self.headers.get("Host", "") not in allowed:
+            self.send_json(400, {"detail": "허용되지 않은 호스트입니다."})
+            return False
+        return True
+
+    def do_GET(self):
+        if not self.host_ok():
+            return
+        path = urlsplit(self.path).path
+        if path == "/api/health":
+            self.send_json(200, {"status": "ok", "stage": "rag-web-preview",
+                                 "model": MODEL, "server": "python-stdlib"})
+            return
+        if path == '/api/documents':
+            try:
+                self.send_json(200, {'documents': list_documents(self.server.data_root)})
+            except OSError:
+                self.send_json(500, {'detail': '자료 목록을 읽지 못했습니다.'})
+            return
+        if path.startswith('/api/documents/'):
+            document_id = path[len('/api/documents/'):]
+            try:
+                store = get_document(self.server.data_root, document_id)
+                self.send_json(200, {'id': document_id, 'document': store['document'],
+                                     'chunk_count': len(store['chunks'])})
+            except (OSError, ValueError, KeyError, TypeError):
+                self.send_json(404, {'detail': '자료를 찾을 수 없거나 읽을 수 없습니다.'})
+            return
+        # 사용자 입력을 파일 경로로 연결하지 않고 허용 파일만 제공한다.
+        files = {
+            "/": ("index.html", "text/html; charset=utf-8"),
+            "/static/app.js": ("app.js", "text/javascript; charset=utf-8"),
+            "/static/style.css": ("style.css", "text/css; charset=utf-8"),
+        }
+        if path not in files:
+            self.send_json(404, {"detail": "페이지를 찾을 수 없습니다."})
+            return
+        name, kind = files[path]
+        try:
+            content = (BASE / "static" / name).read_bytes()
+        except OSError:
+            self.send_json(500, {"detail": "static 폴더의 화면 파일을 확인해 주세요."})
+            return
+        self.send_bytes(200, content, kind)
+
+    def do_POST(self):
+        if not self.host_ok():
+            return
+        route = urlsplit(self.path).path
+        if route not in {"/api/chat", "/api/rag"}:
+            self.send_json(404, {"detail": "API를 찾을 수 없습니다."})
+            return
+        port = self.server.server_address[1]
+        origin = self.headers.get("Origin")
+        if origin is not None and origin not in {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}:
+            self.send_json(403, {"detail": "현재 로컬 화면에서 요청해 주세요."})
+            return
+        try:
+            if self.headers.get("Transfer-Encoding"):
+                raise AppError(400, "지원하지 않는 전송 형식입니다.")
+            if self.headers.get_content_type() != "application/json":
+                raise AppError(415, "JSON 형식으로 질문을 보내 주세요.")
+            try:
+                length = int(self.headers.get("Content-Length", ""))
+            except ValueError:
+                raise AppError(400, "요청 크기가 올바르지 않습니다.")
+            if length < 1 or length > MAX_BODY:
+                raise AppError(413, "요청 크기가 허용 범위를 벗어났습니다.")
+            raw = self.rfile.read(length)
+            if len(raw) != length:
+                raise AppError(400, "요청을 끝까지 읽지 못했습니다.")
+            try:
+                data = json.loads(raw)
+            except (ValueError, UnicodeError):
+                raise AppError(400, "JSON 형식을 확인해 주세요.")
+            message = data.get("message") if isinstance(data, dict) else None
+            if not isinstance(message, str) or not message.strip() or len(message) > 1000:
+                raise AppError(422, "질문을 1~1000자 이내로 입력해 주세요.")
+            store = None
+            if route == '/api/rag':
+                document_id = data.get('document_id')
+                try:
+                    store = get_document(self.server.data_root, document_id)
+                except (OSError, ValueError, KeyError, TypeError):
+                    raise AppError(404, '선택한 자료를 찾을 수 없거나 읽을 수 없습니다.')
+            if not self.server.model_lock.acquire(blocking=False):
+                raise AppError(409, "이전 질문을 처리 중입니다. 잠시 후 다시 시도해 주세요.")
+            try:
+                if route == '/api/rag':
+                    try:
+                        result = self.server.rag_call(store, message.strip())
+                    except (TimeoutError, socket.timeout):
+                        raise AppError(504, 'AI 응답 대기 시간이 초과되었습니다.')
+                    except (OSError, http.client.HTTPException):
+                        raise AppError(503, 'Ollama 연결·모델 실행 상태를 확인해 주세요.')
+                    except ValueError:
+                        raise AppError(502, '검색·모델 응답 형식을 확인하지 못했습니다.')
+                    result = dict(result, document_id=document_id, model=MODEL)
+                else:
+                    answer = self.server.model_call(message.strip())
+                    result = {"answer": answer, "model": MODEL, "grounded": False}
+            finally:
+                self.server.model_lock.release()
+            self.send_json(200, result)
+        except AppError as exc:
+            self.send_json(exc.status, {"detail": exc.detail})
+        except (TimeoutError, socket.timeout):
+            self.send_json(408, {"detail": "질문 전송 시간이 초과되었습니다."})
+        except Exception:
+            self.send_json(500, {"detail": "서버 처리 중 오류가 발생했습니다."})
+
+
+def main():
+    try:
+        server = LocalServer(("127.0.0.1", 8000))
+    except OSError as exc:
+        print(f"Server could not start on 127.0.0.1:8000: {exc}")
+        raise SystemExit(1)
+    print("Custom AI: http://127.0.0.1:8000")
+    print("Python standard library server. Stop: Ctrl+C")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nServer stopped.")
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
