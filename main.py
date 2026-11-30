@@ -15,6 +15,8 @@ from knowledge_store import embed_texts
 from rag import answer_question
 from scripts.ingest_python_methods import download as download_python, register_document as register_python
 from official_sources import SOURCES, ingest_url, validate_url
+from domain_network import load_domains, validate_page_url
+from domain_ingestion import ingest_page
 
 BASE = Path(__file__).resolve().parent
 MODEL = "qwen3:4b-instruct-2507-q4_K_M"
@@ -83,7 +85,8 @@ class LocalServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = False
 
-    def __init__(self, address, model_call=None, data_root=None, rag_call=None, ingest_call=None, url_ingest_call=None):
+    def __init__(self, address, model_call=None, data_root=None, rag_call=None, ingest_call=None, url_ingest_call=None,
+                 domain_ingest_call=None, allowed_domains=None):
         super().__init__(address, Handler)
         self.model_call = call_ollama if model_call is None else model_call
         self.model_lock = threading.Lock()
@@ -91,10 +94,12 @@ class LocalServer(ThreadingHTTPServer):
         self.rag_call = call_rag if rag_call is None else rag_call
         self.ingest_call = call_python_ingestion if ingest_call is None else ingest_call
         self.url_ingest_call = ingest_url if url_ingest_call is None else url_ingest_call
+        self.allowed_domains = load_domains() if allowed_domains is None else tuple(allowed_domains)
+        self.domain_ingest_call = ingest_page if domain_ingest_call is None else domain_ingest_call
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "CustomAI/0.5.0"
+    server_version = "CustomAI/0.6.0"
     sys_version = ""
 
     def setup(self):
@@ -143,6 +148,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {'sources': [{'url': url, 'title': title}
                                             for url, (title, _) in SOURCES.items()]})
             return
+        if path == '/api/allowed-domains':
+            self.send_json(200, {'domains': list(self.server.allowed_domains), 'mode': 'single-page',
+                                 'max_pages_per_request': 1})
+            return
         if path.startswith('/api/documents/'):
             document_id = path[len('/api/documents/'):]
             try:
@@ -173,7 +182,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.host_ok():
             return
         route = urlsplit(self.path).path
-        if route not in {"/api/chat", "/api/rag", "/api/documents/import-python", "/api/documents/import-url"}:
+        if route not in {"/api/chat", "/api/rag", "/api/documents/import-python", "/api/documents/import-url", "/api/documents/import-domain-url"}:
             self.send_json(404, {"detail": "API를 찾을 수 없습니다."})
             return
         port = self.server.server_address[1]
@@ -199,8 +208,9 @@ class Handler(BaseHTTPRequestHandler):
                 data = json.loads(raw)
             except (ValueError, UnicodeError):
                 raise AppError(400, "JSON 형식을 확인해 주세요.")
-            if route in {'/api/documents/import-python', '/api/documents/import-url'}:
+            if route in {'/api/documents/import-python', '/api/documents/import-url', '/api/documents/import-domain-url'}:
                 source = None
+                domain_request = route.endswith('/import-domain-url')
                 if route.endswith('/import-python'):
                     if data != {} or not isinstance(data, dict) or urlsplit(self.path).query:
                         raise AppError(422, '등록 대상은 Python 공식 문서로 고정되어 있습니다. 빈 JSON 객체로 요청해 주세요.')
@@ -208,19 +218,23 @@ class Handler(BaseHTTPRequestHandler):
                     if not isinstance(data, dict) or set(data) != {'url'} or urlsplit(self.path).query:
                         raise AppError(422, 'url 필드 하나만 입력해 주세요.')
                     try:
-                        source = validate_url(data['url'])
+                        source = (validate_page_url(data['url'], self.server.allowed_domains) if domain_request
+                                  else validate_url(data['url']))
+                        if domain_request and urlsplit(source).hostname == 'ko.javascript.info' and urlsplit(source).path == '/':
+                            raise ValueError('사이트 첫 화면은 목차입니다. https://ko.javascript.info/intro 같은 강의 페이지를 입력해 주세요.')
                     except ValueError as exc:
                         raise AppError(422, str(exc))
                 if not self.server.model_lock.acquire(blocking=False):
                     raise AppError(409, '이전 등록 또는 질문을 처리 중입니다. 잠시 후 다시 시도해 주세요.')
                 try:
                     try:
-                        result = (self.server.url_ingest_call(source, self.server.data_root) if source
+                        result = (self.server.domain_ingest_call(source, self.server.data_root, self.server.allowed_domains)
+                                  if domain_request else self.server.url_ingest_call(source, self.server.data_root) if source
                                   else self.server.ingest_call(self.server.data_root))
                     except (TimeoutError, socket.timeout):
                         raise AppError(504, '공식 문서 등록 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.')
                     except (OSError, http.client.HTTPException):
-                        raise AppError(503, '공식 문서 연결 또는 Ollama 실행 상태를 확인해 주세요.')
+                        raise AppError(503, '등록을 완료하지 못했습니다. 공식 문서 연결·Ollama 실행·저장 공간 및 파일 권한을 확인해 주세요. 기존 자료는 유지됩니다.')
                     except (ValueError, RuntimeError):
                         raise AppError(502, '공식 문서를 확인·등록하지 못했습니다. 기존 자료는 그대로 사용할 수 있습니다.')
                 finally:

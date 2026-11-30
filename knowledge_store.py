@@ -4,6 +4,7 @@ import http.client
 import json
 import math
 import os
+import uuid
 from pathlib import Path
 
 from scripts.check_embeddings import MODEL, validate_vectors
@@ -102,8 +103,18 @@ def validate_store(data, model=MODEL, dimension=EXPECTED_DIMENSION):
     return data
 
 
+def _publish_new_file(temp, path):
+    """완성된 임시 파일만 공개하며, 그 사이 생성된 대상도 덮어쓰지 않는다."""
+    if os.name == "nt":
+        # Windows rename은 대상이 존재하면 FileExistsError로 거절한다.
+        os.rename(temp, path)
+    else:
+        # Unix rename의 덮어쓰기 동작을 피한다. 같은 폴더이므로 같은 파일시스템이다.
+        os.link(temp, path)
+
+
 def save_new_store(path, data):
-    """새 시험 경로 전용. 기존 파일은 거부하며 임시 파일 작성 후 옮긴다."""
+    """새 경로 전용. 완성된 파일을 기존 대상 교체 없이 공개한다."""
     path = Path(path)
     validate_store(data, model=data.get("model"), dimension=data.get("dimension"))
     if path.exists():
@@ -119,10 +130,26 @@ def save_new_store(path, data):
             stream.write(raw)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temp, path)
+        _publish_new_file(temp, path)
     finally:
         if created and temp.exists():
             temp.unlink()
+
+
+def save_document_store(data_root, data):
+    """새 문서 폴더를 만들고 저장한다. 실패하면 자신이 만든 빈 폴더만 정리한다."""
+    validate_store(data, model=data.get("model"), dimension=data.get("dimension"))
+    folder = Path(data_root) / uuid.uuid4().hex
+    folder.mkdir(parents=True, exist_ok=False)
+    try:
+        save_new_store(folder / "store.json", data)
+    except BaseException:
+        try:
+            folder.rmdir()  # 내용이 있거나 다른 작업이 만든 폴더는 삭제하지 않는다.
+        except OSError:
+            pass
+        raise
+    return folder.name
 
 
 def load_store(path, model=MODEL, dimension=EXPECTED_DIMENSION):

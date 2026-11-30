@@ -23,3 +23,8 @@ node --test tests\test_web_controls.cjs tests\test_evidence_navigation.cjs
 2026-11-30 실제 모델 세 질문과 응답 재생(강조 2개·근거 부족 1개)이 통과했다. 사용자가 실제 브라우저에서도 영문·한글 강조, 위치 이동, 자료 변경 초기화, 근거 부족 표시를 모두 정상 확인했다. 일반 앱은 질문·답변을 자동 저장하지 않지만, 명시적으로 실행한 검증 스크립트는 data/verification_runs에 검사 응답을 기록한다.
 
 최신 보고서: evidence_navigation_verification_20261130.md 및 PDF. 보고서용 문장: report_notes_20261130.md.
+
+
+## 원문에 함께 표시하는 정보
+
+원문 보기에는 저장된 수집 시각·추출 범위·원문 기준도 표시한다. 본문과 별도 영역이므로 근거 위치는 유지된다. 자세한 안내는 docs/DOCUMENT_METADATA.md를 따른다.

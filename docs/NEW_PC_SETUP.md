@@ -70,3 +70,13 @@ cd /d C:\workspace\AI_chatbot
 11/30: 등록 자료 목록을 제목·출처로 검색하고 카드에서 선택할 수 있다. docs/DOCUMENT_CATALOG.md를 참고한다. 최신 보고서는 docs/document_catalog_verification_20261130.md/PDF다. 재개하면서 웹·Ollama를 도구 세션으로 실행했다. 같은 포트로 중복 실행하기 전에 기존 서버 상태를 확인한다.
 
 11/30 후속: ‘등록할 공식 자료 고르기’에서 서버의 지원6가지 항목을 선택해 URL을 자동 입력한다. 새 메뉴와 자료 찾기의 사용자 화면 확인을 마쳤다. 최신 보고서는 docs/source_picker_verification_20261130.md/PDF다. 기존 서버에서 Ctrl+F5로 새 화면을 불러올 수 있다.
+
+
+## 2026-11-30 중간 저장 이후
+
+dabe4bf의 GitHub 업로드는 사용자 push 출력으로 확인했다. 최신 상태는 docs/HANDOFF.md를 우선한다. 이후 자료 관리·보존 모듈 변경은 아직 로컬 작업이며 다음 등록 전 웹 서버를 재시작한다. 읽기 점검은 docs/DOCUMENT_MANAGEMENT.md를 따른다.
+
+
+## 허용 도메인 기능 추가 후
+
+사용자가 CustomAI/0.6.0 서버를 재시작했다. ko.javascript.info/intro 실제 등록·재사용·질문·사용자 웹 확인을 완료했다. 현재9문서·스냅샷v2·모델digest2개다. 다른 환경으로 옮길 때 allowed_domains.json과 새 수집 모듈을 함께 받는다. 자세한 안내는 docs/DOMAIN_PAGES.md와 최신 docs/HANDOFF.md를 따른다. 이번 변경은 아직 로컬 작업이다.

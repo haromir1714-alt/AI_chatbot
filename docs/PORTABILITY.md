@@ -1,19 +1,21 @@
 # GitHub 저장과 다른 PC 복원 (CMD)
 
+최신 기준: 2026-11-30. dabe4bf까지 업로드 확인, 이후 허용 도메인 기능과9자료 스냅샷은 아직 로컬 작업이다. 새 PC에서 받기 전에 현재 변경을 commit/push해야 한다.
+
 ## 현재 PC에서 처음 준비하기
 
-이 패키지는 보조 도구와 문서만 추가한다. 현재 PC의 main.py, rag.py, 수집 스크립트를 유지한다.
+현재 앱과 수집 코드·설정·보고서 및 스냅샷을 함께 이전한다. 최신 소스와 allowed_domains.json을 포함한다.
 현재 수집 스크립트 실행이 끝난 뒤 새 CMD에서 실행한다.
 
 ```bat
-cd /d "%USERPROFILE%\Projects\custom_ai_term_20261129"
+cd /d C:\workspace\AI_chatbot
 ".venv\Scripts\python.exe" -m unittest tests.test_project_handoff -v
 ".venv\Scripts\python.exe" scripts\project_handoff.py snapshot
 ".venv\Scripts\python.exe" scripts\project_handoff.py check
 ```
 
-최신 자료를 모두 갖춘 경우 HANDOFF_SNAPSHOT_OK, DOCUMENT_COUNT: 8, HANDOFF_CHECK_OK를 확인한다.
-snapshot은 확인된 가상 자료2개·공식 발췌6개만 복사하며 Python 기본 모듈만 사용한다. 기존 자료3개·5개 체크포인트도 복원할 수 있다. 모델을 실행하거나 질문을 저장하지 않는다.
+최신 자료를 모두 갖춘 경우 HANDOFF_SNAPSHOT_OK, DOCUMENT_COUNT: 9, HANDOFF_CHECK_OK를 확인한다.
+snapshot은 기존 가상2개·공식발췌6개와 허용 도메인의 수집 표식이 있는 자료를 복사하며 Python 기본 모듈만 사용한다. 현재는9자료·manifest버전2다. 기존버전1의3개·5개·8개 체크포인트도 복원한다. 모델을 실행하거나 질문을 저장하지 않는다.
 모델이 실행 중인 경우 `/api/tags`로 설치된 모델 digest를 기록한다. MODEL_DIGEST_COUNT가 2보다 작으면 마무리 전에 Ollama 실행 상태를 확인하고 snapshot을 다시 실행한다.
 
 사용자가 지정한 저장소는 https://github.com/haromir1714-alt/AI_chatbot 이다. 저장소의 공개 여부나 내용은 아직 확인하지 않았다.
@@ -37,7 +39,7 @@ git remote -v
 
 ## 올릴 파일 확인
 
-- 포함: 현재 실제 소스, tests, scripts, samples, docs, setup_windows.cmd, handoff/manifest.json 및 확인된 여덟 자료의 handoff/stores/*.json.
+- 포함: 현재 실제 소스, tests, scripts, samples, docs, setup_windows.cmd, handoff/manifest.json 및 확인된 아홉 자료의 handoff/stores/*.json과 allowed_domains.json.
 - 제외: .venv, 모델 가중치, .env, 로그, 원본 data 전체, ZIP 백업, *.bak*.
 - 보고서 PDF를 저장하려면 프로젝트의 docs 폴더로 복사한다. 이 도구는 이전 대화의 PDF를 자동 다운로드하지 않는다.
 - .gitignore는 이미 추적 중인 파일을 제거하지 않는다. 아래 결과에 .venv, data, 모델, .env 등이 보이면 그대로 올리지 말고 먼저 목록을 검토한다.
@@ -97,7 +99,7 @@ ollama list
 
 setup_windows.cmd는 새 .venv를 만들고 해시·저장 형식을 확인한 뒤 자료를 원래 ID로 복원한다.
 현재 프로그램에는 추가 pip 설치가 필요 없다. Ollama는 별도로 실행되어 있어야 한다.
-http://127.0.0.1:8000에서 자료 3개와 원문을 확인하고 기존 운영 시간·Python 질문을 다시 확인한다.
+http://127.0.0.1:8000에서 자료9개와 원문을 확인하고 기존 운영 시간·Python 질문을 다시 확인한다.
 models 명령은 이전 snapshot의 모델 digest와 현재 설치된 모델의 digest를 비교한다. MODEL_DIGEST_BASELINE_MISSING이면 이전 비교 기준이 없다는 뜻이다. 이 목록은 스냅샷 시점의 설치 모델 기록이며, 과거 벡터 생성 당시의 모델을 소급 증명하지 않는다. 임베딩은 1024차원이어야 한다. handoff/manifest.json의 model_digests와 새 PC 모델 digest가 다르면 같은 태그라도 모델 내용이 바뀌었을 수 있다. 기존 벡터의 차원만 같다는 이유로 검색 호환을 확정하지 말고 먼저 비교·재검증한다.
 모델 파일은 GitHub에 포함하지 않으므로 새 PC의 최초 설치에는 다운로드가 필요하다.
 

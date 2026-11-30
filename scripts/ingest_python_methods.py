@@ -10,7 +10,6 @@ import ssl
 import sys
 import threading
 import time
-import uuid
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
@@ -21,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 from document_registry import list_documents, get_document
 from knowledge_store import (
-    split_text, embed_texts, make_store, save_new_store, load_store, validate_store,
+    split_text, embed_texts, make_store, save_document_store, load_store, validate_store,
 )
 from rag import answer_question
 
@@ -233,10 +232,7 @@ def register_document(raw, data_root, embedder=embed_texts):
             "normalization": "HTML whitespace normalized; offsets refer to extracted text",
         })
         validate_store(store)
-        ident = uuid.uuid4().hex
-        folder = data_root / ident
-        folder.mkdir(parents=True, exist_ok=False)
-        save_new_store(folder / "store.json", store)
+        ident = save_document_store(data_root, store)
         return ident, len(chunks), True
     else:
         return ident, len(existing["chunks"]), False

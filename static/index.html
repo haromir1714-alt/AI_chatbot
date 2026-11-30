@@ -16,6 +16,7 @@
     <section class="registration" aria-labelledby="registration-title">
       <h2 id="registration-title">자료 추가</h2>
       <p>Python 3.12 공식 문서의 자료구조와 제어 흐름 설명을 지원합니다. URL을 입력하거나 아래 목록에서 고르세요. 같은 자료는 재사용합니다.</p>
+      <p>내용이 바뀌면 이전 자료를 남기고 새 문서로 등록합니다. 등록에 실패해도 기존 자료는 유지됩니다.</p>
       <label for="source-choice">등록할 공식 자료 고르기</label>
       <select id="source-choice" aria-describedby="source-choice-status" disabled><option value="">직접 주소 입력</option></select>
       <p id="source-choice-status" role="status" aria-live="polite">지원 자료 목록을 불러오는 중…</p>
@@ -27,11 +28,22 @@
       <button id="register-python" type="button" disabled>공식 문서 URL 등록</button>
       <p id="registration-status" role="status" aria-live="polite"></p>
     </section>
+    <section class="registration" aria-labelledby="domain-title">
+      <h2 id="domain-title">허용 도메인의 페이지 추가</h2>
+      <p id="domain-policy-status" role="status" aria-live="polite">허용 도메인을 확인하는 중…</p>
+      <button id="reload-domains" type="button" class="secondary" hidden disabled>허용 목록 다시 불러오기</button>
+      <label for="domain-url">학습 자료로 저장할 페이지 URL</label>
+      <input id="domain-url" type="url" maxlength="2048" value="https://ko.javascript.info/intro" aria-describedby="domain-help" spellcheck="false" autocomplete="off">
+      <p id="domain-help">지정한 도메인의 HTTPS 강의 페이지를 한 번에 하나씩 저장합니다. 본문 텍스트를 발췌하며 코드 블록·댓글·탐색 메뉴는 제외합니다. 다른 페이지의 링크는 자동 수집하지 않습니다. 모델 자체를 재훈련하지 않습니다.</p>
+      <button id="register-domain" type="button" disabled>이 페이지를 자료로 등록</button>
+      <p id="domain-registration-status" role="status" aria-live="polite"></p>
+    </section>
     <p id="status" role="status">저장 자료 확인 중…</p>
     <section class="catalog" aria-labelledby="catalog-title">
       <h2 id="catalog-title">등록 자료 찾기</h2>
-      <label for="catalog-search">제목·출처 검색</label>
-      <input id="catalog-search" type="search" maxlength="200" placeholder="예: range, 야간, controlflow.html" aria-describedby="catalog-status" disabled>
+      <label for="catalog-search">제목·출처·자료 ID 검색</label>
+      <input id="catalog-search" type="search" maxlength="200" placeholder="예: range, 야간, 자료 ID 일부" aria-describedby="catalog-status catalog-help" disabled>
+      <p id="catalog-help">같은 제목의 자료는 자료 ID로 구분할 수 있습니다. ID는 등록 순서를 나타내지 않습니다.</p>
       <p id="catalog-status" role="status" aria-live="polite">자료 목록을 불러오는 중…</p>
       <ul id="catalog-list" aria-label="등록 자료 검색 결과"></ul>
     </section>
@@ -52,7 +64,16 @@
         <ol id="sources"></ol>
       </div>
     </section>
-    <details id="original"><summary>선택한 자료의 원문 보기</summary><p id="original-status" role="status" aria-live="polite"></p><pre id="original-text">자료를 선택해 주세요.</pre></details>
+    <details id="original">
+      <summary>선택한 자료의 원문 보기</summary>
+      <div id="original-metadata" hidden>
+        <h3>저장 자료 정보</h3>
+        <dl id="original-metadata-fields"></dl>
+        <p>수집 시각은 이 저장본을 만든 때입니다. 원문 사이트의 게시·수정 시각이나 현재 최신 여부를 뜻하지 않습니다.</p>
+      </div>
+      <p id="original-status" role="status" aria-live="polite"></p>
+      <pre id="original-text">자료를 선택해 주세요.</pre>
+    </details>
     <footer>질문과 답변을 앱의 파일이나 데이터베이스에 저장하지 않습니다.</footer>
   </main>
 </body>

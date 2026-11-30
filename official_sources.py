@@ -1,14 +1,13 @@
 """지원하는 공식 문서 URL과 설명 문단 추출. 네트워크 대상은 고정한다."""
 import hashlib
 import re
-import uuid
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from document_registry import get_document, list_documents
-from knowledge_store import embed_texts, make_store, save_new_store, validate_store
+from knowledge_store import embed_texts, make_store, save_document_store, validate_store
 from scripts.ingest_python_methods import (
     URL as PAGE_URL, SOURCE as LIST_SOURCE, ALLOWED_PAGES, download, download_page, register_document,
 )
@@ -165,10 +164,7 @@ def register_section(raw, source, data_root, embedder=embed_texts):
         'normalization': 'HTML whitespace normalized; offsets refer to extracted text',
     })
     validate_store(store)
-    ident = uuid.uuid4().hex
-    folder = data_root / ident
-    folder.mkdir(parents=True, exist_ok=False)
-    save_new_store(folder / 'store.json', store)
+    ident = save_document_store(data_root, store)
     return ident, len(chunks), True
 
 

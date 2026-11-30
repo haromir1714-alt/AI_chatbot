@@ -4,7 +4,7 @@
 
 ## 현재 프로젝트·실행 환경
 
-- 저장소: https://github.com/haromir1714-alt/AI_chatbot. 마지막 확인된 원격 커밋은 7eefe32.
+- 저장소: https://github.com/haromir1714-alt/AI_chatbot. 직전 중간 저장 dabe4bf의 원격 업로드를 사용자 push 출력으로 확인했다. 이 문서를 포함한 최신 체크포인트 ID는 git log -1 --oneline에서 확인한다.
 - 현재 PC 프로젝트: C:/workspace/AI_chatbot. Python 3.12.10 / Ollama 0.40.18 / RTX3060Ti 8192MiB.
 - Python: C:/workspace/AI_chatbot_tools/python312/python.exe. 프로젝트 .venv는 이 실행 파일을 사용한다.
 - Ollama: C:/workspace/AI_chatbot_tools/ollama/ollama.exe. 모델 경로: C:/workspace/AI_chatbot_models.
@@ -13,6 +13,18 @@
 - 원래 노트북 프로젝트는 C:/Users/MIN/Projects/custom_ai_term_20261129였고 RTX5070Laptop 8151MiB였다. 새 PC와 구분한다.
 
 ## 현재 구현과 확인된 범위
+
+- 최신11/30: 사용자가 지정한 ko.javascript.info의 HTTPS 페이지를 한 개씩 수집해 RAG에 연결했다. allowed_domains.json의 정확한 호스트만 허용하며 내부 링크는 순회하지 않는다. 실제 intro 등록201·재사용200(같은ID)·모델질문2개·비허용입력8개 통과. 전체Python163개(추가18)·모의DOM57개(추가6) 통과. 사용자도 재사용·자동 선택·한글 답변·출처·원문 강조·저장 정보·근거 부족·전체9문서를 모두 정상 확인했다. 기존8파일 해시는 동일하며 현재9자료 스냅샷과 모델digest2개·실제9자료 복원을 확인했다.
+- 새 자료 자바스크립트란?: ID0daf8c3575ea439eb24678afa36d5184, 본문4572자·25구간. 수집 도메인은1개이며 사이트 전체 수집·여러 페이지 통합 질문은 추가하지 않았다. 사용법 docs/DOMAIN_PAGES.md, 결과 docs/domain_page_verification_20261130.md/PDF, 발표v0.22. 기록 data/verification_runs/domain_page_20261130_213701_780469.json. 아래는 이전 단계 기록이다.
+
+- 최신11/30: 원문 보기에 저장된 수집 시각·발췌 범위·원문 위치 기준을 표시한다. 시각은 명시적 시간대를 확인해 한국 시간으로 변환하고, 기록이 없는 가상 자료에는 기록 없음을 안내한다. 관련Python23개·모의DOM51개(추가10개 포함) 통과. 실제8문서 응답 재생은 시각 있음6개·없음2개 통과, 기존 ID 화면 재생8문서도 통과했다. 파일8개와 스냅샷 해시 동일. 이번 검사 스크립트는 모델·등록을 요청하지 않았다.
+- 사용자가 새 정보 화면의 시각·범위·기록 없음·자료 전환·근거 강조 동시 표시를 모두 정상 확인했다. 사용법 docs/DOCUMENT_METADATA.md, 보고서 docs/document_metadata_verification_20261130.md/PDF, 발표v0.21. 기록 data/verification_runs/document_metadata_20261130_211139_258807.json. 수집 시각은 사이트 수정 시각이나 최신 여부가 아니다. 아래는 이전 단계 기록이다.
+
+- 최신11/30: 동일 제목의 저장 자료를 구분하도록 카드·선택 목록·질문 대상·출처에 자료ID를 표시하고 ID 검색을 추가했다. 짧은ID가 겹치면 길이를 늘리며 전체 목록 기준으로 유지한다. 같은 출처의 저장 자료 수를 표시하되 시간순 버전 번호로 해석하지 않는다. 관련Python23개·모의DOM41개(추가8개 포함) 통과. 실제 목록·원문8개와 정적파일3개 일치, 실제 응답 DOM 재생8문서 통과. 기존8파일 해시 동일. 실제 모델·외부 등록 요청은 이번 검사에서 하지 않았다.
+- 사용자가 새 ID 화면의 검색·선택·출처 ID·원문 강조·결과0개 선택 유지를 정상 확인했다. 사용 안내 docs/DOCUMENT_IDENTITY.md, 최신 보고서 docs/document_identity_verification_20261130.md/PDF, 발표v0.20. 결과 data/verification_runs/document_identity_20261130_210210_159544.json. 동일 제목·ID 충돌은 모의 검사이며 현재8문서는 각각 다른 제목이다. 아래는 이전 단계 기록이다.
+
+- 최신11/30: 자료 관리 정책과 등록 실패 보존을 보완했다. 동일 출처·본문은 재사용하고 변경된 본문은 새 ID로 보존한다. 저장 직전 충돌 파일을 덮어쓰지 않으며 실패 시 자신이 만든 빈 폴더만 정리한다. 읽기 전용 scripts/check_saved_documents.py를 추가했다. 전체 Python145개(추가11개 포함)·모의DOM33개 통과. 실제8문서 점검·HTTP 원문 대조와 검사 전후·스냅샷 해시 일치 확인. 최초 보존 검사 후 사용자 서버 재시작 완료를 확인했고, 실제 공식 URL 재등록1회(같은ID 재사용)·append 모델질문1개·인용 위치 대조를 추가 통과했다. 문서8개 해시는 동일하다.
+- 정책·CMD 안내 docs/DOCUMENT_MANAGEMENT.md, 결과 docs/document_preservation_verification_20261130.md/PDF. 실제 기록: data/verification_runs/document_preservation_20261130_204843_376003.json. 이번 변경은 dabe4bf 이후 아직 commit/push 전이다. 사용자 웹 서버 재시작 완료 및 실제 재등록·질문 확인을 마쳤다. 아래는 이전 기능 단계 기록이다.
 
 - 최신11/30: 답변 출처의 ‘원문에서 확인’으로 저장 원문을 열고 해당 인용문을 강조·이동한다. 관련 Python35개·모의DOM33개, 실제 모델3질문·실제 응답 DOM 재생3사례(강조2·근거부족1) 통과. 문서8개 파일 해시 동일. 사용자도 영문·한글 강조·위치 이동·자료 변경 초기화·근거 부족 표시를 모두 정상 확인했다.
 - 출처·문자 위치·인용문 대조, 코드 포인트 단위 처리, 문서·답변 버전 검사와 원문 조회 재시도를 구현했다. 서버 API·저장 형식은 유지했다. 사용자 안내: docs/EVIDENCE_NAVIGATION.md. 보고서용 문장: docs/report_notes_20261130.md. 아래는 이전 단계 기록이다.
@@ -46,6 +58,7 @@
 
 | ID | 자료 | 구간 |
 | --- | --- | --- |
+| 0daf8c3575ea439eb24678afa36d5184 | 자바스크립트란? (ko.javascript.info) | 25 |
 | 718a42b06f7e4c0ca88c3dfdce55dcec | 가상 도서관 안내 | 5 |
 | 2a801a94f2b540bd8e0895db19f53ad4 | 가상 야간 도서관 안내 | 4 |
 | 3649a874f53a4fc6bd55d3ab81ec9d01 | Python 3.12 list methods | 11 |
@@ -55,17 +68,24 @@
 | 3619ad35d5e141f19c82c97bc5d6fc6c | Python 3.12 for statements | 4 |
 | 3e9a3235596841a19b55f7210d44b9a8 | Python 3.12 range function | 9 |
 
-현재 자료는 data/search_check_runs/<ID>/store.json, 이전 스냅샷은 handoff/stores와 manifest다. 새 자료를 추가하면 이전 대상 목록도 함께 검토한다.
+현재 자료는 data/search_check_runs/<ID>/store.json, 이전 스냅샷은 handoff/stores와 manifest다. 기존8자료와 허용 도메인 수집 표식이 있는 자료를 이전한다. 현재 manifest버전2·9문서이며 버전1의3·5·8자료 호환을 유지한다. allowed_domains.json도 함께 이전한다.
 
 ## 바로 다음 작업
 
-원문 이동·강조까지 사용자 확인을 완료했다. 다음 작업은 지원 범위·자료 관리 정책과 실패 시 보존 기준을 구체화하는 것이다. 이번 변경은 화면 기능이며 Ctrl+F5로 반영한다. 아래 자료 선택 단계의 후속 계획을 계속 적용한다.
+허용 도메인 한 페이지 등록·질문·화면 확인을 완료했다. 등록·실패 안내를 포함해 사용 흐름을 통합 점검하고 발표 시연을 정리한다. 현재범위는 Python 고정6구간 + ko.javascript.info의 개별 정적페이지다. 등록은 한 페이지씩이며 질문은 선택한 문서 하나에 한정한다. 다른 도메인은 설정 추가 후 추출 품질·수집 조건을 검증한다.
 
-자료 선택·검색 화면 확인은 완료했다. 이후 지원 범위·자료 관리 정책을 정할 때 실패 보존과 검증 사례를 함께 정한다. 두 고정 페이지의 여섯 구간을 지원하며 일반 URL 수집은 구현하지 않았다. 이번 화면 변경은 재시작 없이 Ctrl+F5로 반영할 수 있다.
-URL 검증·공개 IP 및 TLS·robots·크기·리다이렉트·본문 추출·실패 보존을 유지한다. 관리자 인증·삭제·외부 공개·다중 사용자 운영은 아직 완료하지 않았다. 현재 로컬 서버는 127.0.0.1:8000이다.
-등록·질문의 잠금은 서버 한 프로세스 안에서 적용된다. 여러 프로세스의 등록 원자성까지 보장하지 않는다.
+정확한 호스트·공개IP 고정·TLS·robots·크기·본문 제한과 기존 자료 보존을 유지한다. 다중 페이지 자동 순회·여러 자료 통합 질문·관리자 인증·삭제·외부 공개·다중 사용자 운영은 후속 범위다. 잠금은 한 서버 프로세스 안에 적용된다. 새 서버는 CustomAI/0.6.0이며 사용자가 재시작을 완료했다.
 
 ## 실행·검사와 제약
+
+- 허용 도메인 실제 검사: scripts/check_domain_page.py. ko.javascript.info/intro 등록2회·실제질문2개·거절입력8개와 화면 재생을 수행한다. 사용자 일반CMD 서버가 실제 외부 수집을 담당한다. probe는 scripts/ingest_domain_page.py --probe-only다.
+- 설정 allowed_domains.json은 정확한 호스트 목록이며 현재ko.javascript.info 하나다. 변경 시 서버를 재시작한다. 웹 화면은 GET /api/allowed-domains, POST /api/documents/import-domain-url을 사용한다.
+
+- 저장 정보 실제 자료 검사: scripts/check_document_metadata.py. 공통 수집 도구로 목록·원문·정적 파일을 읽고 새 메타데이터 모의 DOM 재생을 수행한다. 모델·등록 요청은 없다. Node.js는 검사 전용이다.
+
+- ID 표시 실제 자료 검사: scripts/check_document_identity.py. 목록·원문8개·정적파일 일치 후 실제 응답을 Node.js 모의 DOM에 재생한다. GET 요청과 검사 기록 작성만 수행하며 모델·등록을 요청하지 않는다.
+
+- 저장 자료 읽기 전용 점검: scripts/check_saved_documents.py. 등록 작업 종료 후 실행한다. 실제8문서·문제0·중복0 확인. 문제를 자동 수정·삭제하지 않는다.
 
 - 근거 이동 실제 검사: scripts/check_evidence_navigation.py. 실제 모델3질문·원문 위치·파일 해시를 대조하고 Node.js로 실제 응답 DOM 재생을 수행한다. --api-only는 재생 검사를 생략한다. 기록: data/verification_runs/evidence_navigation_20261130_203001_999953.json. 실제 브라우저 자동화와 구분한다.
 
@@ -82,9 +102,9 @@ URL 검증·공개 IP 및 TLS·robots·크기·리다이렉트·본문 추출·�
 
 ## 보고서·Git 마무리
 
-- 최신 보고서: docs/evidence_navigation_verification_20261130.md 및 PDF. 원문 강조와 사용자 화면 확인을 반영했다. 이전 단계 보고서는 docs에 보존한다.
-- 발표 PDF: docs/custom_ai_presentation_fixed.pdf, 초안v0.18. 학번·이름과 최종 일정은 확인된 정보만 반영한다.
-- 이번 새 PC 작업의 코드·검사·문서·PDF 수정은 아직 commit/push하지 않았다. 원격 기준7eefe32를 최신 작업 완료 커밋으로 오인하지 않는다.
+- 최신 보고서: docs/domain_page_verification_20261130.md 및 PDF. 실제 등록·질문·사용자 화면 확인·9자료 이전 결과를 반영했다.
+- 발표 PDF: docs/custom_ai_presentation_fixed.pdf, 초안v0.22. 학번·이름은 입력 전이다.
+- 원문 강조까지의 중간 저장 dabe4bf는 GitHub 업로드 완료다. 이후 이번 자료 관리·보존 변경은 아직 commit/push 전이다.
 - 사용자가 “일단 끝내자”라고 하면 기록·보고서를 갱신하고 스냅샷·변경 목록 검토·Git commit/push 결과를 확인한 뒤 종료한다.
 - 실제 사용자 기여는 선택·인증·명령 실행·화면 확인 등 확인된 범위만 기록한다. 에이전트 작성·모의 검사·실제 모델 검사를 구분한다.
 
@@ -92,3 +112,13 @@ URL 검증·공개 IP 및 TLS·robots·크기·리다이렉트·본문 추출·�
 ## 2026-11-30 중간 저장 요청
 
 사용자가 현재 상태의 GitHub 중간 업로드를 요청했다. 전체 Python134개·모의DOM33개를 재실행해 통과했으며 문서8개 스냅샷과 모델2개를 확인했다. 이번 검사 결과는 앞선 기능 단계의 관련 검사35개 결과와 구분한다. 업로드 대상·복원 안내는 docs/MIDPOINT_CHECKPOINT_20261130.md를 따른다. 앞선 ‘commit/push 전’ 문구는 각 단계 작성 시점의 기록이며, 실제 업로드 성공은 최종 Git 결과로 확인한다.
+
+
+### 2026-11-30 재시작 후 확인
+
+사용자가 웹 서버 재시작 완료를 알렸다. 실제 공식 list 메서드 URL 재등록은 HTTP200/reused·기존ID 유지, 실제 append 질문은 grounded·인용·출처·원문 위치 일치로 통과했다. 문서8개 파일 해시와 복원 스냅샷이 유지됐고 모델2개 digest도 일치했다. 새 파일 저장 실패 주입 검사와 실제 재사용 검사를 구분한다. 기록: data/verification_runs/post_restart_preservation_20261130_205352_145329.json. 이번 변경은 아직 commit/push 전이다.
+
+
+## 2026-11-30 허용 도메인 기능 중간 업로드
+
+사용자가 현재 상태 업로드를 요청했다. 코드·설정·검사·보고서·발표v0.22·9문서 스냅샷을 이번 체크포인트에 포함한다. 상세목록은 docs/CHECKPOINT_DOMAIN_20261130.md. 앞선 로컬 작업·commit/push 전 문구는 당시 기록이며 실제 업로드 성공은 최종push결과로 확인한다. 실행 중인 웹 서버와 Ollama는 유지한다.

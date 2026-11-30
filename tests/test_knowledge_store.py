@@ -72,7 +72,7 @@ class KnowledgeStoreTests(unittest.TestCase):
     def test_failed_commit_leaves_no_partial_store(self):
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)/'store.json'
-            with patch('knowledge_store.os.replace',side_effect=OSError('simulated write failure')):
+            with patch('knowledge_store._publish_new_file',side_effect=OSError('simulated write failure')):
                 with self.assertRaises(OSError): save_new_store(path,self.fixture())
             self.assertFalse(path.exists())
             self.assertFalse(path.with_suffix('.tmp').exists())

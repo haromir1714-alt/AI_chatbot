@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "created_kst": "2026-11-29T21:28:32+09:00",
+  "version": 2,
+  "created_kst": "2026-11-30T21:38:11+09:00",
   "python": "3.12.10",
   "models": [
     "qwen3:4b-instruct-2507-q4_K_M",
@@ -75,6 +75,17 @@
       "source": "https://docs.python.org/3.12/tutorial/controlflow.html#the-range-function",
       "title": "Python 3.12 range function (공식 문서 발췌)",
       "chunks": 9
+    },
+    {
+      "id": "0daf8c3575ea439eb24678afa36d5184",
+      "path": "handoff/stores/0daf8c3575ea439eb24678afa36d5184.json",
+      "sha256": "bb8e9245163764157ccbf4f1cce30ac23543e7b11eae212bdef53ab142d5e2a8",
+      "source": "https://ko.javascript.info/intro",
+      "title": "자바스크립트란?",
+      "chunks": 25
     }
+  ],
+  "allowed_domains": [
+    "ko.javascript.info"
   ]
 }

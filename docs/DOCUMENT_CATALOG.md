@@ -28,3 +28,8 @@ node --test tests\test_web_controls.cjs
 검사 기록은 data/verification_runs에 저장한다. 앱의 일반 질문을 자동 저장하는 동작과 구분한다.
 
 Node 검사는 DOM 모의 상태 검사다. 실제 브라우저 확인 및 실제 모델 요청과 결과를 구분해 기록한다. 모델 검사를 하려면 Ollama가 실행 중이어야 한다.
+
+
+## 자료 ID로 구분·검색
+
+카드·선택 목록·답변 출처의 자료ID와 질문 영역의 전체ID로 저장본을 구분한다. ID 일부도 검색할 수 있다. 짧은ID가 겹치면 표시 길이를 늘리며 같은 출처의 저장 자료 수를 함께 보여 준다. ID는 등록 순서가 아니다. 상세 안내 docs/DOCUMENT_IDENTITY.md.

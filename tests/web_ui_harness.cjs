@@ -45,15 +45,21 @@ const supported = [
   { title: 'Python range function', url: 'https://docs.python.org/3.12/tutorial/controlflow.html#the-range-function' }
 ];
 
-async function boot(fetch, fetchSources = async () => reply({ sources: supported })) {
+async function boot(fetch, fetchSources = async () => reply({ sources: supported }),
+  fetchDomains = async () => reply({ domains: ['ko.javascript.info'], mode: 'single-page', max_pages_per_request: 1 })) {
   const ids = ['chat-form', 'message', 'send', 'document', 'answer', 'answer-state', 'sources',
     'sources-section', 'status', 'original', 'original-text', 'register-python', 'registration-status', 'source-url',
     'catalog-search', 'catalog-status', 'catalog-list', 'selected-document',
-    'source-choice', 'source-choice-status', 'supported-urls', 'reload-sources', 'original-status'];
+    'source-choice', 'source-choice-status', 'supported-urls', 'reload-sources', 'original-status',
+    'original-metadata', 'original-metadata-fields', 'domain-url', 'register-domain',
+    'domain-registration-status', 'domain-policy-status', 'reload-domains'];
   const elements = Object.fromEntries(ids.map(id => [id, new Element(id)]));
   elements['source-url'].value = 'https://docs.python.org/3.12/tutorial/datastructures.html#more-on-lists';
+  elements['domain-url'].value = 'https://ko.javascript.info/intro';
+  elements['register-domain'].textContent = '이 페이지를 자료로 등록';
   const document = { querySelector: id => elements[id.slice(1)], createElement: tag => Object.assign(new Element(), { tagName: tag }) };
-  const routedFetch = (url, options) => url === '/api/supported-sources' ? fetchSources(url, options) : fetch(url, options);
+  const routedFetch = (url, options) => url === '/api/supported-sources' ? fetchSources(url, options)
+    : url === '/api/allowed-domains' ? fetchDomains(url, options) : fetch(url, options);
   await vm.runInNewContext(source, { document, fetch: routedFetch });
   return elements;
 }

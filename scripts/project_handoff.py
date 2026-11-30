@@ -12,10 +12,12 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from knowledge_store import load_store, MAX_STORE_BYTES
+from document_registry import list_documents, ID_PATTERN
+from domain_network import load_domains, normalize_domain, validate_page_url
 
 MODELS = ('qwen3:4b-instruct-2507-q4_K_M', 'qwen3-embedding:0.6b')
 REMOTE = 'https://github.com/haromir1714-alt/AI_chatbot.git'
-# 등록이 확인된 여덟 자료만 이전한다. 임의의 다른 자료는 포함하지 않는다.
+# 기존 여덟 자료와 명시적으로 허용한 도메인의 수집 자료만 이전한다.
 KNOWN = {
     '718a42b06f7e4c0ca88c3dfdce55dcec': 'sample://library_guide',
     '2a801a94f2b540bd8e0895db19f53ad4': 'sample://evening_library_guide',
@@ -116,16 +118,39 @@ def snapshot(root=ROOT, digests=None):
             'source': source, 'title': store['document']['title'],
             'chunks': len(store['chunks']),
         }))
+    domains = load_domains(root / 'allowed_domains.json')
+    extra = []
+    for item in list_documents(root / 'data/search_check_runs'):
+        if item['id'] in KNOWN:
+            continue
+        origin = path_inside(root, 'data/search_check_runs/' + item['id'] + '/store.json')
+        store = load_store(origin)
+        if store['document'].get('ingestion_kind') != 'allowed-domain-page-v1':
+            continue
+        try:
+            source = validate_page_url(item['source'], domains)
+        except ValueError:
+            print('SNAPSHOT_DOMAIN_SOURCE_SKIPPED:', item['id'])
+            continue
+        raw = origin.read_bytes()
+        relative = 'handoff/stores/' + item['id'] + '.json'
+        extra.append((path_inside(root, relative), raw, {'id': item['id'], 'path': relative,
+            'sha256': sha(raw), 'source': source, 'title': item['title'], 'chunks': item['chunk_count']}))
+    prepared.extend(extra)
+    if len(prepared) > 200:
+        raise ValueError('Snapshot document limit exceeded.')
     if not prepared:
         raise ValueError('No known stores found. Existing snapshot was preserved.')
     manifest = {
-        'version': 1,
+        'version': 2 if extra else 1,
         'created_kst': datetime.now(timezone(timedelta(hours=9))).isoformat(timespec='seconds'),
         'python': platform.python_version(),
         'models': list(MODELS), 'model_digests': digests or {},
         'embedding_dimension': 1024,
         'stores': [item[2] for item in prepared],
     }
+    if extra:
+        manifest['allowed_domains'] = list(domains)
     for path, raw, _ in prepared:
         atomic_write(path, raw)
     manifest_path = path_inside(root, 'handoff/manifest.json')
@@ -140,21 +165,29 @@ def snapshot(root=ROOT, digests=None):
 def check(root=ROOT):
     root = Path(root)
     path = path_inside(root, 'handoff/manifest.json')
-    if path.stat().st_size > 64 * 1024:
+    if path.stat().st_size > 1024 * 1024:
         raise ValueError('Manifest is too large.')
     manifest = json.loads(path.read_text(encoding='utf-8'))
-    if (manifest.get('version') != 1 or manifest.get('models') != list(MODELS)
+    if (not isinstance(manifest, dict) or type(manifest.get('version')) is not int
+            or manifest.get('version') not in {1, 2} or manifest.get('models') != list(MODELS)
             or manifest.get('embedding_dimension') != 1024):
         raise ValueError('Unsupported snapshot settings.')
     entries = manifest.get('stores')
-    if not isinstance(entries, list) or not 1 <= len(entries) <= len(KNOWN):
+    version = manifest['version']
+    domains = manifest.get('allowed_domains', []) if version == 2 else []
+    if (not isinstance(domains, list) or len(domains) > 20
+            or any(not isinstance(host, str) or normalize_domain(host) != host for host in domains)
+            or len(set(domains)) != len(domains)):
+        raise ValueError('Invalid snapshot domain policy.')
+    if not isinstance(entries, list) or not 1 <= len(entries) <= (200 if version == 2 else len(KNOWN)):
         raise ValueError('Invalid snapshot document count.')
     seen = set()
     for entry in entries:
         if not isinstance(entry, dict):
             raise ValueError('Invalid manifest entry.')
         ident = entry.get('id')
-        if not isinstance(ident, str) or ident not in KNOWN or ident in seen:
+        if (not isinstance(ident, str) or ID_PATTERN.fullmatch(ident) is None or ident in seen
+                or (version == 1 and ident not in KNOWN)):
             raise ValueError('Unknown or duplicate document ID.')
         seen.add(ident)
         expected_path = 'handoff/stores/' + ident + '.json'
@@ -167,7 +200,13 @@ def check(root=ROOT):
         if sha(raw) != entry.get('sha256'):
             raise ValueError('Snapshot hash mismatch: ' + ident)
         store = load_store(source_path)
-        if store['document']['source'] != KNOWN[ident] or entry.get('source') != KNOWN[ident]:
+        source = store['document']['source']
+        if ident in KNOWN:
+            valid_source = source == KNOWN[ident]
+        else:
+            valid_source = (store['document'].get('ingestion_kind') == 'allowed-domain-page-v1'
+                            and validate_page_url(source, domains) == source)
+        if not valid_source or entry.get('source') != source:
             raise ValueError('Unexpected document source.')
     return manifest
 
