@@ -155,3 +155,84 @@ AI 검사: python -m unittest tests.test_scope_sample -v / 4개 통과.
 
 두 자료에서 같은 질문을 사용한다. 선택을 바꾸면 이전 답변·출처가 사라지고, 원문도 해당 자료로 바뀌는지 확인한다.
 서로 다른 가상 기관이므로 두 값을 합치면 실패다. 내용 자체는 실제 기관 정보가 아니다.
+
+
+## 2026-11-29 새 PC 검증
+
+- Python 3.12.10 가상환경, Ollama 0.40.18, RTX3060Ti 8192MiB.
+- tests.test_rag + tests.test_python_methods_parser: 24개 통과 (모델 통신 모의 단위 검사).
+- scripts/check_python_rag.py: 실제 모델3/3, READ_ONLY_STORE_OK.
+- HTTP /api/rag 동일3질문: HTTP200 및 기대 status·출처·document_id 확인,3/3.
+- 사용자 웹 확인: 세질문 모두 기대대로 표시됨. 자동화 화면 검증은 수행하지 못함.
+- 세자료복원·모델digest2개일치. 문서저장 파일SHA256은 검증보고서에 기록.
+
+
+## 2026-11-29 반복 등록·실패 입력·자료 범위
+
+- 수집 등록 함수를 분리하고 --ingest-only 추가. 새 벡터는 저장 전 검증. main.py·rag.py 답변 로직은 유지했다.
+- 모의 등록8·HTTP요청3·기존웹10, 단위21개 통과. 요청 단위 검사에는 17가지 거절 사례와 1·1000·1001자 경계를 포함한다.
+- 사용자가 공식 URL을 CMD에서 두 번 재등록해 같은 ID와11구간 재사용을 확인했다. 도구 환경은 외부 소켓 권한 오류로 직접 검증이 막혔다.
+- 실제 웹 서버 잘못된 요청17/17, 실제 로컬 모델 범위8/8. 기존 문서3개 해시가 모두 동일했다.
+- 첫 범위 요청은 Ollama 미실행으로503. 서버 재시작·모델digest 확인 후 재검증해 통과했다. 이를 모델 정답률 실패로 해석하지 않는다.
+- 성공한 HTTP 검사 기록: data/verification_runs/registration_scope_20261129_203759_153397.json.
+- 순차 등록만 확인했다. 동시 등록·임의URL·전체보안 검증을 완료한 것은 아니다. 이번 변경은 commit/push 전이다.
+
+- 사용자 웹 전환 확인 완료: 세 자료 순서 변경 시 답변 구분, 이전 답변·출처 초기화, 선택 원문 전환이 모두 정상. 자동 브라우저 검사 결과로 집계하지 않는다.
+
+
+## 2026-11-29 웹 공식 문서 등록
+
+- main.py에 고정 대상 등록 API와 질문·등록 공유 작업 잠금 추가. 화면 등록 버튼·재사용 안내·목록 갱신·자동 선택·실패 복구 구현.
+- Python37개 통과(새웹등록11·기존웹10·요청3·연결13), 모의DOM6개 통과. 모의 다운로드·임베딩 검사와 실제 검사를 구분한다.
+- 일반 CMD에서 실행한 실제 서버: 등록 대상 변경 등6요청 거절, 기존 공식 자료 API등록2/2재사용, 등록 후 실제 append질문 통과.
+- 사용자 실제 화면: 등록·자동 선택·재등록 후3개유지·질문·원문 정상 확인. 새 자료 HTTP201은 모의 검사이며 실제 신규 웹등록 검증으로 기록하지 않는다.
+- 성공 기록: data/verification_runs/web_ingestion_20261129_205511_843483.json. 기존3문서 전체 파일해시 유지.
+- 변경은 아직commit/push전, 원격확인기준7eefe32. 최신보고서web_registration_verification_20261129.md/PDF, 발표v0.13.
+
+## 2026-11-29 URL 입력·공식 설명 구간 확장
+
+- 전체 `python -m unittest discover -s tests -q`: 124개 통과. 새 URL·추출·통신정책·API 검사22개, 기존 검사와 이관 호환 검사를 포함한다.
+- `node --test tests/test_web_controls.cjs`: 모의DOM8개 통과. 빈URL·입력URL전송·잠금·실패복구를 확인한다.
+- 실제 `scripts/check_url_ingestion.py`: 잘못된URL6/6, 등록6/6(새등록2·재사용4), 모델질문6/6. 기존3개 전체파일해시 동일, 최종목록5개.
+- 실제출처와원문위치 대조. 최종JSON: data/verification_runs/url_ingestion_20261129_211450_566999.json. 초기고정길이분할검사는별도보존하고최종결과에합산하지않는다.
+- 최종ID갱신 후 `tests.test_project_handoff`: 9개통과. 다섯자료snapshot/check와모델digest2개확인. 예전3자료체크포인트복원호환유지.
+- 사용자실제브라우저: 스택·큐URL등록·자동선택·질문·원문전환·example.com거절·자료5개유지 모두정상. 자동브라우저검사로집계하지않는다.
+- `git diff --check`, JavaScript구문검사, Python컴파일검사통과. 범위와한계는최신보고서참고.
+
+## 2026-11-29 두 공식 페이지·문서 수 구분
+
+- `python -m unittest discover -s tests -q`: 전체134개 통과. 새 두 페이지 검사9개와 이전5문서 체크포인트 복원 호환 검사1개를 추가했다.
+- `node --test tests/test_web_controls.cjs`: 모의DOM9개 통과. 문서 개수와 검색 구간 수를 구분하는 검사 추가.
+- 실제 `scripts/check_multiple_pages.py`: URL거절8/8, 등록7/7(새 등록3·재사용4), 실제 모델질문10/10. 기존5파일 해시 유지, 최종문서8개.
+- 등록한 페이지의 fetch_url, 인용 source·원문 문자 위치를 대조했다. 결과 JSON: data/verification_runs/multiple_pages_20261129_212841_577185.json.
+- 사용자 실제 브라우저: if·for·range 등록·자동 선택·질문·원문 확인. 문서 수가9개라는 응답은 range 검색구간9개를 본 것으로 확인했다. 실제 API·파일 수는8개다. 표시 보완 후 사용자 재확인은 별도로 요청하지 않았다.
+- 실제8문서 스냅샷을 임시 폴더에 복원해8/8 바이트 일치, 재복원0/8을 확인했다. 이전3개·5개 체크포인트 복원은 단위 검사로 확인했다.
+- 모델 digest2개·스냅샷check 확인. 새 문서의 일반 정확도·일반URL 수집·다중 프로세스 등록·전체 보안을 검증했다는 뜻은 아니다.
+
+## 2026-11-30 등록 자료 목록 검색
+
+- `node --test tests/test_web_controls.cjs`: 모의DOM17개 통과. 제목·출처 검색, 결과0개 선택 유지, 카드·선택 목록 동기화, 질문ID 전달, 이전 내용 초기화, 잠금·실패복구·오래된 목록 안내를 확인했다.
+- `python -m unittest tests.test_connection tests.test_web_rag tests.test_official_sources.URLAPItests -q`: 관련29개 통과. 이전 전체134개와 구분한다.
+- 실제 `scripts/check_document_catalog.py`: 목록8개·원문8개·정적파일3개 제공, 실제질문2개 통과. 문서8개 전체 파일해시가 동일했다.
+- 실제 결과 JSON: data/verification_runs/document_catalog_20261130_192112_118777.json. 질문 검사는 새 검색 UI의 브라우저 조작을 자동화한 결과가 아니다.
+- 사용자 새 화면 확인은 요청 대기 중이다. 브라우저 자동 연결은 실패해 모의DOM·실제API·사용자확인을 구분한다.
+
+## 2026-11-30 공식 자료 선택 메뉴·통합 화면 확인
+
+- Node 모의DOM23개 통과: 기존17개와 메뉴 목록·URL 준비·직접 입력 동기화·등록 요청 전달·실패 재시도·형식 오류·작업 중 잠금6개를 포함한다.
+- 관련Python29개 통과: tests.test_connection, tests.test_web_rag, tests.test_official_sources.URLAPItests. 지원 목록의 URL·제목·검증 정책과 동적 화면 연결을 확인했다.
+- 실제 scripts/check_source_picker.py: 지원목록6개 일치, 비지원URL2개 HTTP422, 정적파일3개와 문서8개 보존 확인. 기록: data/verification_runs/source_picker_20261130_201243_847073.json.
+- 사용자: 공식 메뉴6개·range URL 자동 입력·검색1/전체8·구간9·카드 선택·원문·검색0개 선택 유지 모두정상. 앞선 자료 찾기의 사용자 확인 대기도 완료로 갱신했다.
+- 실제 유효URL 재등록·신규 다운로드·임베딩은 이 단계에서 실행하지 않았다. 메뉴→등록→선택 성공 경로는 모의 응답 검사다.
+
+
+## 2026-11-30 근거 원문 이동·강조
+
+관련 Python: tests.test_rag 12개 + tests.test_web_rag 10개 + tests.test_connection 13개 = 35개 통과. 모의 DOM: 기존23개 + 새 근거 이동10개 = 33개 통과. 한글·이모지·반복 문장·잘못된 위치/출처·자료 전환·같은ID 재선택·지연 응답·중복 원문 요청·실패 재시도·새 질문·닫힘 상태를 검사했다.
+실제 scripts/check_evidence_navigation.py: 로컬 모델·HTTP3질문 통과. 실제 응답 DOM 재생은 강조2·근거부족1 통과이며 실제 브라우저 자동화는 아니다. 여덟 저장 파일 해시 동일. 기록: data/verification_runs/evidence_navigation_20261130_203001_999953.json.
+사용자 실제 브라우저: 영어 range·한글 야간 도서관 근거 강조·이동, 자료 변경 초기화, 근거 부족·출처 없음 모두 정상 확인. 이전 전체Python134개를 이번에 재실행한 것으로 기록하지 않는다.
+
+
+## 2026-11-30 중간 저장 요청
+
+사용자가 현재 상태의 GitHub 중간 업로드를 요청했다. 전체 Python134개·모의DOM33개를 재실행해 통과했으며 문서8개 스냅샷과 모델2개를 확인했다. 이번 검사 결과는 앞선 기능 단계의 관련 검사35개 결과와 구분한다. 업로드 대상·복원 안내는 docs/MIDPOINT_CHECKPOINT_20261130.md를 따른다. 앞선 ‘commit/push 전’ 문구는 각 단계 작성 시점의 기록이며, 실제 업로드 성공은 최종 Git 결과로 확인한다.

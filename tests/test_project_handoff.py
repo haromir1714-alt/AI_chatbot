@@ -28,8 +28,8 @@ class HandoffTests(unittest.TestCase):
                   for p in (self.root / 'data').rglob('store.json')}
         snapshot(self.root)
         shutil.rmtree(self.root / 'data')
-        self.assertEqual(restore(self.root), (3, 3))
-        self.assertEqual(restore(self.root), (0, 3))
+        self.assertEqual(restore(self.root), (8, 8))
+        self.assertEqual(restore(self.root), (0, 8))
         self.assertEqual(before, {p.relative_to(self.root / 'data'): p.read_bytes()
                          for p in (self.root / 'data').rglob('store.json')})
 
@@ -66,12 +66,28 @@ class HandoffTests(unittest.TestCase):
         unknown = self.root / 'data/search_check_runs' / ('a' * 32)
         unknown.mkdir()
         (unknown / 'store.json').write_text('private data')
-        self.assertEqual(len(snapshot(self.root)['stores']), 3)
+        self.assertEqual(len(snapshot(self.root)['stores']), 8)
         first = (self.root / '.gitignore').read_bytes()
         snapshot(self.root)
         self.assertEqual((self.root / '.gitignore').read_bytes(), first)
         self.assertTrue(first.startswith(b'private/\n'))
-        self.assertEqual(len(list((self.root / 'handoff/stores').glob('*.json'))), 3)
+        self.assertEqual(len(list((self.root / 'handoff/stores').glob('*.json'))), 8)
+
+    def test_older_three_document_checkpoint_still_restores(self):
+        for ident, source in KNOWN.items():
+            if source.endswith(('#using-lists-as-stacks', '#using-lists-as-queues')) or 'controlflow.html' in source:
+                (self.root / 'data/search_check_runs' / ident / 'store.json').unlink()
+        self.assertEqual(len(snapshot(self.root)['stores']), 3)
+        shutil.rmtree(self.root / 'data')
+        self.assertEqual(restore(self.root), (3, 3))
+
+    def test_older_five_document_checkpoint_still_restores(self):
+        for ident, source in KNOWN.items():
+            if 'controlflow.html' in source:
+                (self.root / 'data/search_check_runs' / ident / 'store.json').unlink()
+        self.assertEqual(len(snapshot(self.root)['stores']), 5)
+        shutil.rmtree(self.root / 'data')
+        self.assertEqual(restore(self.root), (5, 5))
 
     def test_no_stores_preserves_previous_snapshot(self):
         snapshot(self.root)

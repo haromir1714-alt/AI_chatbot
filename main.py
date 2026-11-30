@@ -13,6 +13,8 @@ from urllib.parse import urlsplit
 from document_registry import get_document, list_documents
 from knowledge_store import embed_texts
 from rag import answer_question
+from scripts.ingest_python_methods import download as download_python, register_document as register_python
+from official_sources import SOURCES, ingest_url, validate_url
 
 BASE = Path(__file__).resolve().parent
 MODEL = "qwen3:4b-instruct-2507-q4_K_M"
@@ -23,6 +25,18 @@ MAX_RESPONSE = 1024 * 1024
 def call_rag(store, message):
     vector = embed_texts([message])[0]
     return answer_question(store, message, vector)
+
+
+def call_python_ingestion(data_root):
+    """대상 URL은 수집기에 고정되어 있다. 브라우저 입력으로 변경하지 않는다."""
+    raw = download_python()
+    ident, _, added = register_python(raw, data_root)
+    store = get_document(data_root, ident)
+    return {
+        'status': 'registered' if added else 'reused',
+        'document': {'id': ident, 'title': store['document']['title'],
+                     'source': store['document']['source'], 'chunk_count': len(store['chunks'])},
+    }
 
 
 class AppError(Exception):
@@ -69,16 +83,18 @@ class LocalServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = False
 
-    def __init__(self, address, model_call=None, data_root=None, rag_call=None):
+    def __init__(self, address, model_call=None, data_root=None, rag_call=None, ingest_call=None, url_ingest_call=None):
         super().__init__(address, Handler)
         self.model_call = call_ollama if model_call is None else model_call
         self.model_lock = threading.Lock()
         self.data_root = BASE / 'data/search_check_runs' if data_root is None else Path(data_root)
         self.rag_call = call_rag if rag_call is None else rag_call
+        self.ingest_call = call_python_ingestion if ingest_call is None else ingest_call
+        self.url_ingest_call = ingest_url if url_ingest_call is None else url_ingest_call
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "CustomAI/0.2.0"
+    server_version = "CustomAI/0.5.0"
     sys_version = ""
 
     def setup(self):
@@ -123,6 +139,10 @@ class Handler(BaseHTTPRequestHandler):
             except OSError:
                 self.send_json(500, {'detail': '자료 목록을 읽지 못했습니다.'})
             return
+        if path == '/api/supported-sources':
+            self.send_json(200, {'sources': [{'url': url, 'title': title}
+                                            for url, (title, _) in SOURCES.items()]})
+            return
         if path.startswith('/api/documents/'):
             document_id = path[len('/api/documents/'):]
             try:
@@ -153,7 +173,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.host_ok():
             return
         route = urlsplit(self.path).path
-        if route not in {"/api/chat", "/api/rag"}:
+        if route not in {"/api/chat", "/api/rag", "/api/documents/import-python", "/api/documents/import-url"}:
             self.send_json(404, {"detail": "API를 찾을 수 없습니다."})
             return
         port = self.server.server_address[1]
@@ -179,6 +199,34 @@ class Handler(BaseHTTPRequestHandler):
                 data = json.loads(raw)
             except (ValueError, UnicodeError):
                 raise AppError(400, "JSON 형식을 확인해 주세요.")
+            if route in {'/api/documents/import-python', '/api/documents/import-url'}:
+                source = None
+                if route.endswith('/import-python'):
+                    if data != {} or not isinstance(data, dict) or urlsplit(self.path).query:
+                        raise AppError(422, '등록 대상은 Python 공식 문서로 고정되어 있습니다. 빈 JSON 객체로 요청해 주세요.')
+                else:
+                    if not isinstance(data, dict) or set(data) != {'url'} or urlsplit(self.path).query:
+                        raise AppError(422, 'url 필드 하나만 입력해 주세요.')
+                    try:
+                        source = validate_url(data['url'])
+                    except ValueError as exc:
+                        raise AppError(422, str(exc))
+                if not self.server.model_lock.acquire(blocking=False):
+                    raise AppError(409, '이전 등록 또는 질문을 처리 중입니다. 잠시 후 다시 시도해 주세요.')
+                try:
+                    try:
+                        result = (self.server.url_ingest_call(source, self.server.data_root) if source
+                                  else self.server.ingest_call(self.server.data_root))
+                    except (TimeoutError, socket.timeout):
+                        raise AppError(504, '공식 문서 등록 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.')
+                    except (OSError, http.client.HTTPException):
+                        raise AppError(503, '공식 문서 연결 또는 Ollama 실행 상태를 확인해 주세요.')
+                    except (ValueError, RuntimeError):
+                        raise AppError(502, '공식 문서를 확인·등록하지 못했습니다. 기존 자료는 그대로 사용할 수 있습니다.')
+                finally:
+                    self.server.model_lock.release()
+                self.send_json(201 if result['status'] == 'registered' else 200, result)
+                return
             message = data.get("message") if isinstance(data, dict) else None
             if not isinstance(message, str) or not message.strip() or len(message) > 1000:
                 raise AppError(422, "질문을 1~1000자 이내로 입력해 주세요.")
@@ -190,7 +238,7 @@ class Handler(BaseHTTPRequestHandler):
                 except (OSError, ValueError, KeyError, TypeError):
                     raise AppError(404, '선택한 자료를 찾을 수 없거나 읽을 수 없습니다.')
             if not self.server.model_lock.acquire(blocking=False):
-                raise AppError(409, "이전 질문을 처리 중입니다. 잠시 후 다시 시도해 주세요.")
+                raise AppError(409, "이전 등록 또는 질문을 처리 중입니다. 잠시 후 다시 시도해 주세요.")
             try:
                 if route == '/api/rag':
                     try:

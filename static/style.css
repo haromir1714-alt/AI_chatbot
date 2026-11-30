@@ -8,11 +8,44 @@ h1 {font-size:clamp(30px,5vw,46px); line-height:1.3; margin:16px 0;}
 #status {font-size:14px; color:#596c74;}
 label {display:block; font-weight:700; margin:24px 0 8px;}
 textarea {width:100%; padding:14px; border:1px solid #aab8b7; border-radius:8px; font:inherit; background:#fff; resize:vertical;}
+input[type="url"] {width:100%; min-width:0; padding:12px; border:1px solid #aab8b7; border-radius:8px; font:inherit; background:#fff;}
+input[type="search"] {width:100%; min-width:0; padding:12px; border:1px solid #aab8b7; border-radius:8px; font:inherit; background:#fff;}
+input[type="search"] {width:100%; min-width:0; padding:12px; border:1px solid #aab8b7; border-radius:8px; font:inherit; background:#fff;}
 select {width:100%; padding:12px; border:1px solid #aab8b7; border-radius:8px; font:inherit; background:#fff; color:#172b36;}
 button {margin-top:12px; padding:11px 22px; border:0; border-radius:7px; background:#007e7a; color:white; font:inherit; cursor:pointer;}
 button:disabled {opacity:.65; cursor:wait;}
+.secondary {background:transparent; color:#007e7a; border:1px solid #007e7a; font-size:14px; padding:6px 12px;}
+#source-choice-status {font-size:14px; color:#596c74;}
 :focus-visible {outline:3px solid #b67a20; outline-offset:3px;}
 section {margin-top:32px; border-top:1px solid #cdd5d3; padding-top:12px;}
+.registration {padding:18px 22px; border:1px solid #cdd5d3; border-radius:10px; background:#faf9f5;}
+.registration h2 {margin-top:0;}
+.registration p {font-size:14px; color:#596c74;}
+.registration a {display:block; color:#007e7a; overflow-wrap:anywhere;}
+#registration-status {min-height:1.7em; margin-bottom:0;}
+.catalog label {margin-top:10px;}
+#catalog-status {font-size:14px; color:#596c74;}
+#catalog-list {list-style:none; padding:4px; margin:12px 0; max-height:420px; overflow:auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px;}
+.document-card {min-width:0; padding:14px; border:1px solid #cdd5d3; border-radius:8px; background:#faf9f5;}
+.document-card strong {display:block; font-size:15px; line-height:1.5; overflow-wrap:anywhere;}
+.document-source {font-size:12px; line-height:1.5; color:#596c74; overflow-wrap:anywhere; margin:8px 0;}
+.document-card small {display:block; font-size:12px; color:#596c74;}
+.document-card button {font-size:14px; padding:6px 12px; margin-top:8px;}
+.document-card button:disabled {cursor:default;}
+.document-card.is-selected {border-color:#007e7a; background:#e8efea;}
+.selected-document {font-size:14px; color:#596c74; white-space:pre-wrap; overflow-wrap:anywhere; border-left:3px solid #007e7a; padding:8px 12px;}
+@media (max-width:600px) {#catalog-list {grid-template-columns:1fr;}}
+.catalog label {margin-top:12px;}
+#catalog-status {font-size:14px; color:#596c74;}
+#catalog-list {list-style:none; padding:0; margin:0; max-height:360px; overflow-y:auto; border-radius:8px;}
+.document-card {border:1px solid #cdd5d3; border-radius:8px; padding:14px 18px; margin:8px 0; background:#faf9f5; overflow-wrap:anywhere;}
+.document-card.is-selected {border-color:#007e7a; background:#e8f2ef;}
+.document-card strong, .document-card small {display:block;}
+.document-source {font-size:13px; color:#596c74; margin:5px 0;}
+.document-card small {font-size:13px; color:#596c74;}
+.document-card button {font-size:14px; padding:7px 14px; margin-top:8px;}
+.document-card button:disabled {cursor:default;}
+.selected-document {white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; color:#007e7a; margin-top:8px;}
 h2 {font-size:21px;}
 #answer {white-space:pre-wrap; overflow-wrap:anywhere; min-height:90px;}
 #answer-state {color:#007e7a; font-size:14px;}
@@ -23,4 +56,6 @@ h2 {font-size:21px;}
 details {margin:28px 0; border-top:1px solid #cdd5d3; padding-top:16px;}
 summary {cursor:pointer; font-weight:700;}
 pre {font:inherit; font-size:14px; white-space:pre-wrap; overflow-wrap:anywhere; padding:14px 0;}
+#original-status {font-size:14px; color:#007e7a;}
+.evidence-highlight {background:#fff0a5; color:#172b36; border-bottom:2px solid #b67a20;}
 footer {font-size:13px; color:#596c74; border-top:1px solid #cdd5d3; padding:18px 0;}

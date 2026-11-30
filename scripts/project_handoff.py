@@ -15,12 +15,22 @@ from knowledge_store import load_store, MAX_STORE_BYTES
 
 MODELS = ('qwen3:4b-instruct-2507-q4_K_M', 'qwen3-embedding:0.6b')
 REMOTE = 'https://github.com/haromir1714-alt/AI_chatbot.git'
-# 대화에서 등록이 확인된 세 자료만 이전한다. 임의의 다른 자료는 포함하지 않는다.
+# 등록이 확인된 여덟 자료만 이전한다. 임의의 다른 자료는 포함하지 않는다.
 KNOWN = {
     '718a42b06f7e4c0ca88c3dfdce55dcec': 'sample://library_guide',
     '2a801a94f2b540bd8e0895db19f53ad4': 'sample://evening_library_guide',
     '3649a874f53a4fc6bd55d3ab81ec9d01':
         'https://docs.python.org/3.12/tutorial/datastructures.html#more-on-lists',
+    '37715b8a504249a192cf722961f61a3d':
+        'https://docs.python.org/3.12/tutorial/datastructures.html#using-lists-as-stacks',
+    'cc9248d0bc5742368b54f9397d0512ed':
+        'https://docs.python.org/3.12/tutorial/datastructures.html#using-lists-as-queues',
+    '0f12dfd41fb542b4af45152dc7916285':
+        'https://docs.python.org/3.12/tutorial/controlflow.html#if-statements',
+    '3619ad35d5e141f19c82c97bc5d6fc6c':
+        'https://docs.python.org/3.12/tutorial/controlflow.html#for-statements',
+    '3e9a3235596841a19b55f7210d44b9a8':
+        'https://docs.python.org/3.12/tutorial/controlflow.html#the-range-function',
 }
 IGNORE = '''
 # Project handoff: generated environments, raw data and local backups

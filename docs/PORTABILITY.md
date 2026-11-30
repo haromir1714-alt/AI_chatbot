@@ -12,8 +12,8 @@ cd /d "%USERPROFILE%\Projects\custom_ai_term_20261129"
 ".venv\Scripts\python.exe" scripts\project_handoff.py check
 ```
 
-HANDOFF_SNAPSHOT_OK, DOCUMENT_COUNT: 3, HANDOFF_CHECK_OK를 확인한다.
-snapshot은 확인된 세 자료만 복사하며 Python 기본 모듈만 사용한다. 모델을 실행하거나 질문을 저장하지 않는다.
+최신 자료를 모두 갖춘 경우 HANDOFF_SNAPSHOT_OK, DOCUMENT_COUNT: 8, HANDOFF_CHECK_OK를 확인한다.
+snapshot은 확인된 가상 자료2개·공식 발췌6개만 복사하며 Python 기본 모듈만 사용한다. 기존 자료3개·5개 체크포인트도 복원할 수 있다. 모델을 실행하거나 질문을 저장하지 않는다.
 모델이 실행 중인 경우 `/api/tags`로 설치된 모델 digest를 기록한다. MODEL_DIGEST_COUNT가 2보다 작으면 마무리 전에 Ollama 실행 상태를 확인하고 snapshot을 다시 실행한다.
 
 사용자가 지정한 저장소는 https://github.com/haromir1714-alt/AI_chatbot 이다. 저장소의 공개 여부나 내용은 아직 확인하지 않았다.
@@ -37,7 +37,7 @@ git remote -v
 
 ## 올릴 파일 확인
 
-- 포함: 현재 실제 소스, tests, scripts, samples, docs, setup_windows.cmd, handoff/manifest.json 및 세 자료의 handoff/stores/*.json.
+- 포함: 현재 실제 소스, tests, scripts, samples, docs, setup_windows.cmd, handoff/manifest.json 및 확인된 여덟 자료의 handoff/stores/*.json.
 - 제외: .venv, 모델 가중치, .env, 로그, 원본 data 전체, ZIP 백업, *.bak*.
 - 보고서 PDF를 저장하려면 프로젝트의 docs 폴더로 복사한다. 이 도구는 이전 대화의 PDF를 자동 다운로드하지 않는다.
 - .gitignore는 이미 추적 중인 파일을 제거하지 않는다. 아래 결과에 .venv, data, 모델, .env 등이 보이면 그대로 올리지 말고 먼저 목록을 검토한다.

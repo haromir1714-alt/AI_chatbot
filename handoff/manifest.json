@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "created_kst": "2026-11-29T19:47:36+09:00",
+  "created_kst": "2026-11-29T21:28:32+09:00",
   "python": "3.12.10",
   "models": [
     "qwen3:4b-instruct-2507-q4_K_M",
     "qwen3-embedding:0.6b"
   ],
   "model_digests": {
-    "qwen3-embedding:0.6b": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
-    "qwen3:4b-instruct-2507-q4_K_M": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0"
+    "qwen3:4b-instruct-2507-q4_K_M": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+    "qwen3-embedding:0.6b": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d"
   },
   "embedding_dimension": 1024,
   "stores": [
@@ -35,6 +35,46 @@
       "source": "https://docs.python.org/3.12/tutorial/datastructures.html#more-on-lists",
       "title": "Python 3.12 list methods (공식 문서 발췌)",
       "chunks": 11
+    },
+    {
+      "id": "37715b8a504249a192cf722961f61a3d",
+      "path": "handoff/stores/37715b8a504249a192cf722961f61a3d.json",
+      "sha256": "3f4a0fab879fd6de830d77d5f1075b824934281a2fc18896b6d3188f90c13428",
+      "source": "https://docs.python.org/3.12/tutorial/datastructures.html#using-lists-as-stacks",
+      "title": "Python 3.12 lists as stacks (공식 문서 발췌)",
+      "chunks": 2
+    },
+    {
+      "id": "cc9248d0bc5742368b54f9397d0512ed",
+      "path": "handoff/stores/cc9248d0bc5742368b54f9397d0512ed.json",
+      "sha256": "66d62da15c38b66c69f56aa6f940d43a2078a28b6019a2ea8f911687f98d7a7c",
+      "source": "https://docs.python.org/3.12/tutorial/datastructures.html#using-lists-as-queues",
+      "title": "Python 3.12 lists as queues (공식 문서 발췌)",
+      "chunks": 3
+    },
+    {
+      "id": "0f12dfd41fb542b4af45152dc7916285",
+      "path": "handoff/stores/0f12dfd41fb542b4af45152dc7916285.json",
+      "sha256": "a6807ce20eaebce1d9c2e9355790670abcb3eb31bc9a88d754137a547cd95516",
+      "source": "https://docs.python.org/3.12/tutorial/controlflow.html#if-statements",
+      "title": "Python 3.12 if statements (공식 문서 발췌)",
+      "chunks": 3
+    },
+    {
+      "id": "3619ad35d5e141f19c82c97bc5d6fc6c",
+      "path": "handoff/stores/3619ad35d5e141f19c82c97bc5d6fc6c.json",
+      "sha256": "bf594d9c2babe85acd0266f86324fde482f212bef782a610986f4c1373f4bc87",
+      "source": "https://docs.python.org/3.12/tutorial/controlflow.html#for-statements",
+      "title": "Python 3.12 for statements (공식 문서 발췌)",
+      "chunks": 4
+    },
+    {
+      "id": "3e9a3235596841a19b55f7210d44b9a8",
+      "path": "handoff/stores/3e9a3235596841a19b55f7210d44b9a8.json",
+      "sha256": "4fc7f1938711f99903a5f4710db0c5ff72d4f1196b97a56c4f087b16e147ac7b",
+      "source": "https://docs.python.org/3.12/tutorial/controlflow.html#the-range-function",
+      "title": "Python 3.12 range function (공식 문서 발췌)",
+      "chunks": 9
     }
   ]
 }

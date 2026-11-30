@@ -12,11 +12,33 @@
     <p class="eyebrow">커스텀 AI · 저장 자료로 답하기</p>
     <h1>내 자료에서 찾고,<br>근거와 함께 답합니다.</h1>
     <p class="intro">질문할 자료를 고르면 그 자료에서 답변의 근거를 찾습니다.</p>
-    <p class="notice">현재는 저장된 가상 시험 자료를 사용합니다. URL 등록은 다음 단계에서 추가합니다.</p>
+    <p class="notice">저장한 공식 문서와 시험 자료에서 근거를 찾습니다. 답변은 선택한 자료의 원문을 인용합니다.</p>
+    <section class="registration" aria-labelledby="registration-title">
+      <h2 id="registration-title">자료 추가</h2>
+      <p>Python 3.12 공식 문서의 자료구조와 제어 흐름 설명을 지원합니다. URL을 입력하거나 아래 목록에서 고르세요. 같은 자료는 재사용합니다.</p>
+      <label for="source-choice">등록할 공식 자료 고르기</label>
+      <select id="source-choice" aria-describedby="source-choice-status" disabled><option value="">직접 주소 입력</option></select>
+      <p id="source-choice-status" role="status" aria-live="polite">지원 자료 목록을 불러오는 중…</p>
+      <button id="reload-sources" type="button" class="secondary" hidden disabled>지원 목록 다시 불러오기</button>
+      <label for="source-url">공식 문서 URL</label>
+      <input id="source-url" type="url" list="supported-urls" maxlength="2048" value="https://docs.python.org/3.12/tutorial/datastructures.html#more-on-lists" aria-describedby="url-help" autocomplete="off" spellcheck="false">
+      <datalist id="supported-urls"></datalist>
+      <p id="url-help">지원 목록에 있는 두 페이지의 여섯 주소를 등록할 수 있습니다. 자료를 고른 뒤 등록 버튼을 누르세요. 리스트 메서드 외에는 코드 예제를 제외한 설명 문단을 저장합니다. ‘검색 구간’은 한 문서의 설명을 나눈 수입니다.</p>
+      <button id="register-python" type="button" disabled>공식 문서 URL 등록</button>
+      <p id="registration-status" role="status" aria-live="polite"></p>
+    </section>
     <p id="status" role="status">저장 자료 확인 중…</p>
+    <section class="catalog" aria-labelledby="catalog-title">
+      <h2 id="catalog-title">등록 자료 찾기</h2>
+      <label for="catalog-search">제목·출처 검색</label>
+      <input id="catalog-search" type="search" maxlength="200" placeholder="예: range, 야간, controlflow.html" aria-describedby="catalog-status" disabled>
+      <p id="catalog-status" role="status" aria-live="polite">자료 목록을 불러오는 중…</p>
+      <ul id="catalog-list" aria-label="등록 자료 검색 결과"></ul>
+    </section>
     <form id="chat-form">
       <label for="document">답변에 사용할 자료</label>
       <select id="document" required disabled><option value="">자료를 불러오는 중…</option></select>
+      <p id="selected-document" class="selected-document">자료를 선택해 주세요.</p>
       <label for="message">질문</label>
       <textarea id="message" maxlength="1000" rows="4" required placeholder="예: 평일 도서관은 몇 시에 열고 몇 시에 닫나요?"></textarea>
       <button id="send" type="submit" disabled>자료에 질문하기</button>
@@ -30,7 +52,7 @@
         <ol id="sources"></ol>
       </div>
     </section>
-    <details id="original"><summary>선택한 자료의 원문 보기</summary><pre id="original-text">자료를 선택해 주세요.</pre></details>
+    <details id="original"><summary>선택한 자료의 원문 보기</summary><p id="original-status" role="status" aria-live="polite"></p><pre id="original-text">자료를 선택해 주세요.</pre></details>
     <footer>질문과 답변을 앱의 파일이나 데이터베이스에 저장하지 않습니다.</footer>
   </main>
 </body>

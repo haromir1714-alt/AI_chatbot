@@ -1,3 +1,4 @@
+import argparse
 import hashlib
 import http.client
 import ipaddress
@@ -20,12 +21,13 @@ sys.path.insert(0, str(ROOT))
 
 from document_registry import list_documents, get_document
 from knowledge_store import (
-    split_text, embed_texts, make_store, save_new_store, load_store,
+    split_text, embed_texts, make_store, save_new_store, load_store, validate_store,
 )
 from rag import answer_question
 
 HOST = "docs.python.org"
 PAGE = "/3.12/tutorial/datastructures.html"
+ALLOWED_PAGES = frozenset({PAGE, '/3.12/tutorial/controlflow.html'})
 URL = "https://" + HOST + PAGE
 SOURCE = URL + "#more-on-lists"
 TITLE = "Python 3.12 list methods (공식 문서 발췌)"
@@ -106,11 +108,19 @@ def fetch(path, limit, media_types, addresses, context):
             last_error = exc
         finally:
             connection.close()
-    raise OSError("Could not connect to a validated public address.") from last_error
+    detail = f" ({type(last_error).__name__}: {last_error})" if last_error else ""
+    raise OSError("Could not connect to a validated public address." + detail) from last_error
 
 
 def download():
+    """기존 리스트 수집 CLI용 고정 페이지 진입점."""
+    return download_page(PAGE)
+
+
+def download_page(page):
     """Network worker writes no files. CLI waiting limit covers DNS too."""
+    if not isinstance(page, str) or page not in ALLOWED_PAGES:
+        raise ValueError('Unsupported official page path.')
     output = queue.Queue(maxsize=1)
 
     def worker():
@@ -133,7 +143,7 @@ def download():
             robots = RobotFileParser()
             robots.set_url("https://" + HOST + "/robots.txt")
             robots.parse(robots_bytes.decode("utf-8-sig").splitlines())
-            if not robots.can_fetch(AGENT, URL):
+            if not robots.can_fetch(AGENT, 'https://' + HOST + page):
                 raise ValueError("robots.txt does not allow this request.")
             delay = robots.crawl_delay(AGENT) or 0
             rate = robots.request_rate(AGENT)
@@ -143,7 +153,7 @@ def download():
                 raise ValueError("Site requires a longer request interval.")
             time.sleep(max(1, delay))
             body = fetch(
-                PAGE, 1024 * 1024, {"text/html"},
+                page, 1024 * 1024, {"text/html"},
                 addresses, context,
             )
             output.put(("ok", body))
@@ -179,12 +189,8 @@ def local_checks():
     print("LOCAL_GUARDS_OK", flush=True)
 
 
-def main():
-    local_checks()
-    print("Fetching robots policy and the fixed official page...", flush=True)
-    raw = download()
-    print("NETWORK_POLICY_OK", flush=True)
-
+def register_document(raw, data_root, embedder=embed_texts):
+    """공식 문서 추출·등록. 같은 출처와 본문이면 기존 원문·벡터를 재사용한다."""
     parser = MethodParser()
     parser.feed(raw.decode("utf-8-sig"))
     parser.close()
@@ -193,7 +199,7 @@ def main():
         raise ValueError("Expected method definitions not found: " + ", ".join(missing))
     text = "\n\n".join(parser.methods[name] for name in METHODS)
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
-    data_root = ROOT / "data/search_check_runs"
+    data_root = Path(data_root)
     print("METHOD_COUNT:", len(METHODS), flush=True)
 
     ident = None
@@ -215,7 +221,7 @@ def main():
                 f"EMBED_BATCH: {start // 8 + 1}/{(len(chunks) + 7) // 8}",
                 flush=True,
             )
-            vectors.extend(embed_texts(
+            vectors.extend(embedder(
                 [chunk["text"] for chunk in chunks[start:start + 8]]
             ))
         store = make_store(text, TITLE, SOURCE, chunks, vectors)
@@ -226,13 +232,29 @@ def main():
             "extraction_scope": "Eleven list method definitions only",
             "normalization": "HTML whitespace normalized; offsets refer to extracted text",
         })
+        validate_store(store)
         ident = uuid.uuid4().hex
         folder = data_root / ident
         folder.mkdir(parents=True, exist_ok=False)
         save_new_store(folder / "store.json", store)
-        print("PYTHON_DOC_REGISTERED", flush=True)
+        return ident, len(chunks), True
     else:
-        print("PYTHON_DOC_ALREADY_EXISTS", flush=True)
+        return ident, len(existing["chunks"]), False
+
+
+
+def main():
+    cli = argparse.ArgumentParser(description="Fixed official Python list-methods collector")
+    cli.add_argument("--ingest-only", action="store_true", help="Register or reuse the document without running LLM questions")
+    args = cli.parse_args()
+    local_checks()
+    print("Fetching robots policy and the fixed official page...", flush=True)
+    raw = download()
+    print("NETWORK_POLICY_OK", flush=True)
+
+    data_root = ROOT / "data/search_check_runs"
+    ident, _, added = register_document(raw, data_root)
+    print("PYTHON_DOC_REGISTERED" if added else "PYTHON_DOC_ALREADY_EXISTS", flush=True)
 
     path = data_root / ident / "store.json"
     store = load_store(path)
@@ -241,6 +263,9 @@ def main():
     print("CHUNK_COUNT:", len(store["chunks"]), flush=True)
     print("DATA_FILE:", path.relative_to(ROOT), flush=True)
     print("SOURCE_URL:", SOURCE, flush=True)
+    if args.ingest_only:
+        print("INGEST_ONLY_OK", flush=True)
+        return
 
     cases = [
         ("list.append(x)는 무엇을 하나요?", "grounded", ["end of the list"]),
