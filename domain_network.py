@@ -2,6 +2,7 @@
 import http.client
 import ipaddress
 import json
+import os
 from pathlib import Path
 import queue
 import re
@@ -9,6 +10,7 @@ import socket
 import ssl
 import threading
 import time
+import uuid
 from urllib.parse import urlsplit, urlunsplit
 from urllib.robotparser import RobotFileParser
 
@@ -42,6 +44,32 @@ def load_domains(path=DEFAULT_POLICY):
     if len(hosts) != len(set(hosts)):
         raise ValueError('도메인 설정에 중복이 있습니다.')
     return hosts
+
+
+def add_domain(value, path=DEFAULT_POLICY):
+    """도메인 목록을 원자적으로 갱신한다. 실제 페이지 수집은 수행하지 않는다."""
+    host = normalize_domain(value)
+    path = Path(path)
+    if path.is_symlink():
+        raise ValueError('도메인 설정 경로를 확인해 주세요.')
+    hosts = load_domains(path)
+    if host in hosts:
+        return hosts, False
+    if len(hosts) >= 20:
+        raise ValueError('도메인은 최대20개까지 등록할 수 있습니다.')
+    updated = (*hosts, host)
+    raw = json.dumps({'version': 1, 'domains': list(updated)}, ensure_ascii=False, indent=2) + '\n'
+    temp = path.with_name(path.name + '.' + uuid.uuid4().hex + '.tmp')
+    try:
+        with temp.open('x', encoding='utf-8') as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temp, path)
+    finally:
+        if temp.exists():
+            temp.unlink()
+    return updated, True
 
 
 def validate_page_url(value, allowed_domains):

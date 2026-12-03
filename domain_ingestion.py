@@ -15,6 +15,10 @@ KIND = 'allowed-domain-page-v1'
 SCOPE = 'Static article/main/body text; navigation, scripts, code blocks and comments excluded'
 
 
+class PageExtractionError(ValueError):
+    """검증된 본문 추출 실패 사유를 화면에 전달한다."""
+
+
 class PageText(HTMLParser):
     VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}
     IGNORED = {'script', 'style', 'noscript', 'nav', 'footer', 'header', 'aside', 'form', 'pre',
@@ -47,7 +51,9 @@ class PageText(HTMLParser):
             self.flush()
         priority = 3 if tag == 'article' else 2 if tag == 'main' or attributes.get('role') == 'main' else 1 if tag == 'body' else 0
         if priority and not ignored:
-            candidate = {'priority': priority, 'depth': len(self.stack), 'blocks': [], 'buffer': [], 'closed': False}
+            candidate = {'priority': priority, 'depth': len(self.stack), 'blocks': [], 'buffer': [], 'closed': False,
+                         'region_id': len(self.candidates),
+                         'parent_ids': tuple(item['region_id'] for item in self.active)}
             self.candidates.append(candidate)
             self.active.append(candidate)
         if tag not in self.VOID:
@@ -84,14 +90,20 @@ class PageText(HTMLParser):
 
     def extract(self):
         if not self.candidates:
-            raise ValueError('본문 영역을 찾지 못했습니다.')
+            raise PageExtractionError('본문 영역을 찾지 못했습니다.')
         priority = max(candidate['priority'] for candidate in self.candidates)
         winners = [candidate for candidate in self.candidates if candidate['priority'] == priority]
+        if priority == 3 and len(winners) > 1:
+            mains = [candidate for candidate in self.candidates if candidate['priority'] == 2]
+            if (len(mains) == 1 and mains[0]['closed']
+                    and all(candidate['closed'] and mains[0]['region_id'] in candidate['parent_ids']
+                            for candidate in winners)):
+                priority, winners = 2, mains
         if len(winners) != 1 or not winners[0]['closed']:
-            raise ValueError('하나의 완성된 본문 영역을 확인하지 못했습니다.')
+            raise PageExtractionError('하나의 완성된 본문 영역을 확인하지 못했습니다. 개별 설명 페이지를 입력해 주세요.')
         text = '\n\n'.join(winners[0]['blocks'])
         if not 80 <= len(text) <= 20000:
-            raise ValueError('본문 길이는80~20000자 범위여야 합니다.')
+            raise PageExtractionError('본문 길이는80~20000자 범위여야 합니다.')
         title = re.sub(r'\s+', ' ', ''.join(self.title)).strip()[:200]
         return title, text, {3: 'article', 2: 'main', 1: 'body'}[priority]
 
@@ -115,7 +127,7 @@ def register_page(raw, source, data_root, allowed_domains, embedder=embed_texts)
                 return {'status': 'reused', 'document': item}
     chunks = split_explanatory_text(text)
     if len(chunks) > 128:
-        raise ValueError('본문 검색 구간 수가 상한을 초과했습니다.')
+        raise PageExtractionError('본문 검색 구간 수가 상한을 초과했습니다. 더 짧은 설명 페이지를 입력해 주세요.')
     vectors = []
     for start in range(0, len(chunks), 8):
         vectors.extend(embedder([chunk['text'] for chunk in chunks[start:start + 8]]))

@@ -4,6 +4,7 @@ const button = document.querySelector('#send');
 const documentSelect = document.querySelector('#document');
 const answer = document.querySelector('#answer');
 const answerState = document.querySelector('#answer-state');
+const responseTime = document.querySelector('#response-time');
 const sources = document.querySelector('#sources');
 const sourceSection = document.querySelector('#sources-section');
 const status = document.querySelector('#status');
@@ -12,38 +13,39 @@ const originalText = document.querySelector('#original-text');
 const originalStatus = document.querySelector('#original-status');
 const originalMetadata = document.querySelector('#original-metadata');
 const originalMetadataFields = document.querySelector('#original-metadata-fields');
-const registerButton = document.querySelector('#register-python');
-const registrationStatus = document.querySelector('#registration-status');
-const sourceURL = document.querySelector('#source-url');
-const sourceChoice = document.querySelector('#source-choice');
-const sourceChoicesStatus = document.querySelector('#source-choice-status');
-const sourceSuggestions = document.querySelector('#supported-urls');
-const reloadSources = document.querySelector('#reload-sources');
 const catalogSearch = document.querySelector('#catalog-search');
 const catalogStatus = document.querySelector('#catalog-status');
 const catalogList = document.querySelector('#catalog-list');
+const catalogDomain = document.querySelector('#catalog-domain');
 const selectedDocument = document.querySelector('#selected-document');
 const domainURL = document.querySelector('#domain-url');
 const domainButton = document.querySelector('#register-domain');
 const domainStatus = document.querySelector('#domain-registration-status');
 const domainPolicyStatus = document.querySelector('#domain-policy-status');
 const reloadDomains = document.querySelector('#reload-domains');
+const newDomain = document.querySelector('#new-domain');
+const addDomainButton = document.querySelector('#add-domain');
+const domainAddStatus = document.querySelector('#domain-add-status');
+document.querySelector('#about-link')?.addEventListener('click', () => {
+  document.querySelector('#about').open = true;
+});
+
 let busy = false;
 let loadingDocuments = false;
 let documents = [];
 let catalogEntries = [];
 let catalogLoaded = false;
 let catalogOutdated = false;
-let supportedSources = [];
-let loadingSources = false;
 let documentVersion = 0;
 let evidenceVersion = 0;
 let pendingEvidence = null;
+let defaultEvidence = null;
 let evidenceButtons = [];
 let originalCache = null;
 let originalLoading = null;
 let allowedDomains = [];
 let loadingDomains = false;
+let canAddDomains = false;
 
 function shortDocumentId(id) {
   let length = Math.min(8, id.length);
@@ -65,18 +67,17 @@ function sourceCopies(doc) {
 function syncControls() {
   const unavailable = busy || loadingDocuments;
   const hasDocument = Boolean(documentSelect.value);
-  registerButton.disabled = unavailable;
   domainButton.disabled = unavailable || loadingDomains || !allowedDomains.length;
   domainURL.disabled = unavailable;
+  addDomainButton.disabled = unavailable || loadingDomains || !canAddDomains;
+  newDomain.disabled = unavailable || loadingDomains || !canAddDomains;
   reloadDomains.disabled = unavailable || loadingDomains;
-  sourceURL.disabled = unavailable;
-  sourceChoice.disabled = unavailable || loadingSources || !supportedSources.length;
-  reloadSources.disabled = unavailable || loadingSources;
   documentSelect.disabled = unavailable || !hasDocument;
   input.disabled = unavailable || !hasDocument;
   button.disabled = unavailable || !hasDocument;
   for (const evidenceButton of evidenceButtons) evidenceButton.disabled = unavailable;
   catalogSearch.disabled = unavailable || !catalogLoaded;
+  catalogDomain.disabled = unavailable || !catalogLoaded;
   for (const entry of catalogEntries) {
     const selected = entry.document.id === documentSelect.value;
     entry.button.disabled = unavailable || selected;
@@ -89,87 +90,26 @@ function syncControls() {
     : '자료를 선택해 주세요.';
 }
 
-function syncSourceChoice() {
-  const value = sourceURL.value.trim();
-  sourceChoice.value = supportedSources.some(item => item.url === value) ? value : '';
-}
-
-async function loadSupportedSources() {
-  if (busy || loadingDocuments || loadingSources) return;
-  loadingSources = true;
-  sourceChoicesStatus.textContent = '지원 자료 목록을 불러오는 중…';
-  syncControls();
-  try {
-    const data = await readJSON(await fetch('/api/supported-sources'));
-    if (!Array.isArray(data.sources) || !data.sources.length || data.sources.some(item =>
-      !item || typeof item.title !== 'string' || !item.title.trim() || typeof item.url !== 'string' || !item.url.trim())
-      || new Set(data.sources.map(item => item.url)).size !== data.sources.length) {
-      throw new Error('지원 자료 목록 형식을 확인하지 못했습니다.');
-    }
-    supportedSources = data.sources;
-    sourceChoice.replaceChildren();
-    sourceSuggestions.replaceChildren();
-    const manual = document.createElement('option');
-    manual.value = '';
-    manual.textContent = '직접 주소 입력';
-    sourceChoice.append(manual);
-    for (const item of supportedSources) {
-      for (const target of [sourceChoice, sourceSuggestions]) {
-        const option = document.createElement('option');
-        option.value = item.url;
-        option.textContent = item.title;
-        target.append(option);
-      }
-    }
-    syncSourceChoice();
-    sourceChoicesStatus.textContent = `지원 자료 ${supportedSources.length}개 · 선택하면 아래 URL에 자동 입력됩니다.`;
-    reloadSources.hidden = true;
-  } catch (error) {
-    supportedSources = [];
-    sourceChoice.replaceChildren();
-    sourceSuggestions.replaceChildren();
-    const manual = document.createElement('option');
-    manual.value = '';
-    manual.textContent = '직접 주소 입력';
-    sourceChoice.append(manual);
-    sourceChoice.value = '';
-    sourceChoicesStatus.textContent = '지원 자료 목록을 불러오지 못했습니다. 주소를 직접 입력하거나 다시 불러와 주세요.';
-    reloadSources.hidden = false;
-  } finally {
-    loadingSources = false;
-    syncControls();
-  }
-}
-
-sourceChoice.addEventListener('change', () => {
-  if (busy || loadingDocuments || loadingSources) return;
-  const selected = supportedSources.find(item => item.url === sourceChoice.value);
-  if (selected) sourceURL.value = selected.url;
-  registrationStatus.textContent = '';
-});
-sourceURL.addEventListener('input', () => {
-  if (busy || loadingDocuments) return;
-  syncSourceChoice();
-  registrationStatus.textContent = '';
-});
-reloadSources.addEventListener('click', loadSupportedSources);
-
 async function loadAllowedDomains() {
   if (busy || loadingDocuments || loadingDomains) return;
   loadingDomains = true;
   syncControls();
   try {
-    const data = await readJSON(await fetch('/api/allowed-domains'));
+    const data = await requestJSON('/api/allowed-domains');
     if (!Array.isArray(data.domains) || data.mode !== 'single-page' || data.max_pages_per_request !== 1
       || data.domains.some(host => typeof host !== 'string' || !/^[a-z0-9.-]+$/.test(host))
       || new Set(data.domains).size !== data.domains.length) throw new Error('허용 목록 형식 오류');
     allowedDomains = data.domains;
+    canAddDomains = data.can_add_domains === true;
+    domainAddStatus.textContent = canAddDomains ? '' : '도메인 추가 기능을 사용하려면 웹 서버를 다시 실행해 주세요.';
+    if (catalogLoaded) refreshDomainFilter();
     domainPolicyStatus.textContent = allowedDomains.length
       ? `허용 도메인: ${allowedDomains.join(', ')} · 정확히 일치하는 호스트의 페이지 한 개씩 등록합니다.`
       : '설정된 허용 도메인이 없습니다.';
     reloadDomains.hidden = true;
   } catch (error) {
     allowedDomains = [];
+    canAddDomains = false;
     domainPolicyStatus.textContent = '허용 목록을 읽지 못했습니다. 새 Python 코드로 웹 서버를 재시작한 뒤 다시 불러와 주세요.';
     reloadDomains.hidden = false;
   } finally {
@@ -178,44 +118,146 @@ async function loadAllowedDomains() {
   }
 }
 reloadDomains.addEventListener('click', loadAllowedDomains);
+addDomainButton.addEventListener('click', async () => {
+  if (busy || loadingDocuments || loadingDomains || !canAddDomains) return;
+  const entered = newDomain.value.trim();
+  if (!entered) {
+    domainAddStatus.textContent = '추가할 도메인 이름을 입력해 주세요.';
+    return;
+  }
+  let domain = entered;
+  let pageURL = '';
+  if (entered.includes('://')) {
+    try {
+      const url = new URL(entered);
+      const authority = entered.match(/^https:\/\/([^/?#]+)/i)?.[1] || '';
+      if (url.protocol !== 'https:' || url.username || url.password || url.port
+        || authority.includes(':') || url.search || url.hash || /[\\\s]/.test(entered)) throw new Error();
+      domain = url.hostname;
+      pageURL = url.href;
+    } catch (error) {
+      domainAddStatus.textContent = '도메인 이름 또는 포트·인증 정보·쿼리·#구간이 없는 HTTPS 주소를 입력해 주세요.';
+      return;
+    }
+  }
+  busy = true;
+  syncControls();
+  domainAddStatus.textContent = '도메인을 추가하는 중…';
+  try {
+    const data = await requestJSON('/api/allowed-domains', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ domain })
+    });
+    if (!Array.isArray(data.domains) || typeof data.domain !== 'string'
+      || !data.domains.includes(data.domain) || new Set(data.domains).size !== data.domains.length
+      || data.domains.some(host => typeof host !== 'string' || !/^[a-z0-9.-]+$/.test(host))
+      || !['added', 'exists'].includes(data.status)) throw new Error('도메인 응답 형식을 확인하지 못했습니다.');
+    allowedDomains = data.domains;
+    domainPolicyStatus.textContent = `허용 도메인: ${allowedDomains.join(', ')} · 정확히 일치하는 호스트의 페이지 한 개씩 등록합니다.`;
+    refreshDomainFilter();
+    newDomain.value = '';
+    domainURL.value = pageURL || `https://${data.domain}/`;
+    domainAddStatus.textContent = data.status === 'exists'
+      ? '이미 추가된 도메인입니다. 아래에 저장할 페이지 URL을 입력해 주세요.'
+      : '도메인을 추가했습니다. 아래에 저장할 페이지 URL을 입력해 주세요.';
+  } catch (error) {
+    domainAddStatus.textContent = `도메인을 추가하지 못했습니다. ${error.message}`;
+  } finally {
+    busy = false;
+    syncControls();
+  }
+});
+
+
+function documentDomain(doc) {
+  try {
+    const url = new URL(doc.source);
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url.hostname.toLowerCase();
+    if (url.protocol === 'sample:') return '__sample__';
+  } catch (error) {}
+  return '__other__';
+}
+
+function domainLabel(key) {
+  return key === '__sample__' ? '샘플 자료' : key === '__other__' ? '기타 자료' : key;
+}
+
+function groupDocuments(items) {
+  const groups = new Map();
+  for (const doc of items) {
+    const key = documentDomain(doc);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(doc);
+  }
+  return [...groups.entries()];
+}
+
+function refreshDomainFilter() {
+  const previous = catalogDomain.value;
+  catalogDomain.replaceChildren();
+  const all = document.createElement('option');
+  all.value = '';
+  all.textContent = `모든 도메인 · 문서 ${documents.length}개`;
+  catalogDomain.append(all);
+  const groups = [...new Map([...allowedDomains.map(host => [host, []]), ...groupDocuments(documents)]).entries()];
+  for (const [key, docs] of groups) {
+    const option = document.createElement('option');
+    option.value = key;
+    option.textContent = `${domainLabel(key)} · ${docs.length}개`;
+    catalogDomain.append(option);
+  }
+  catalogDomain.value = groups.some(([key]) => key === previous) ? previous : '';
+}
 
 function renderCatalog() {
   const terms = catalogSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const filtered = documents.filter(doc => {
     const searchable = `${doc.title} ${doc.source} ${doc.id}`.toLowerCase();
-    return terms.every(term => searchable.includes(term));
+    return (!catalogDomain.value || documentDomain(doc) === catalogDomain.value)
+      && terms.every(term => searchable.includes(term));
   });
   catalogList.replaceChildren();
   catalogEntries = [];
-  for (const doc of filtered) {
-    const card = document.createElement('li');
-    const title = document.createElement('strong');
-    title.textContent = doc.title;
-    const source = document.createElement('p');
-    source.className = 'document-source';
-    source.textContent = doc.source;
-    const count = document.createElement('small');
-    count.className = 'document-meta';
-    count.textContent = `검색 구간 ${doc.chunk_count}개\n${documentIdentity(doc)}${sourceCopies(doc) ? '\n' + sourceCopies(doc) : ''}`;
-    count.setAttribute('title', `자료 ID: ${doc.id}`);
-    const choose = document.createElement('button');
-    choose.type = 'button';
-    choose.value = doc.id;
-    choose.setAttribute('aria-label', `${doc.title} · ${documentIdentity(doc)} 선택`);
-    choose.addEventListener('click', () => {
-      if (busy || loadingDocuments || documentSelect.value === doc.id) return;
-      documentSelect.value = doc.id;
-      clearDocumentContext();
-      syncControls();
-      input.focus();
-    });
-    card.append(title, source, count, choose);
-    catalogList.append(card);
-    catalogEntries.push({ document: doc, card, button: choose });
+  for (const [key, docs] of groupDocuments(filtered)) {
+    const group = document.createElement('li');
+    group.className = 'domain-group';
+    const heading = document.createElement('h3');
+    heading.textContent = `${domainLabel(key)} · ${docs.length}개`;
+    const cards = document.createElement('ul');
+    cards.className = 'domain-cards';
+    cards.setAttribute('aria-label', `${domainLabel(key)} 자료`);
+    for (const doc of docs) {
+      const card = document.createElement('li');
+      const title = document.createElement('strong');
+      title.textContent = doc.title;
+      const source = document.createElement('p');
+      source.className = 'document-source';
+      source.textContent = doc.source;
+      const count = document.createElement('small');
+      count.className = 'document-meta';
+      count.textContent = `검색 구간 ${doc.chunk_count}개\n${documentIdentity(doc)}${sourceCopies(doc) ? '\n' + sourceCopies(doc) : ''}`;
+      count.setAttribute('title', `자료 ID: ${doc.id}`);
+      const choose = document.createElement('button');
+      choose.type = 'button';
+      choose.value = doc.id;
+      choose.setAttribute('aria-label', `${doc.title} · ${documentIdentity(doc)} 선택`);
+      choose.addEventListener('click', () => {
+        if (busy || loadingDocuments || documentSelect.value === doc.id) return;
+        documentSelect.value = doc.id;
+        clearDocumentContext();
+        syncControls();
+        input.focus();
+      });
+      card.append(title, source, count, choose);
+      cards.append(card);
+      catalogEntries.push({ document: doc, card, button: choose });
+    }
+    group.append(heading, cards);
+    catalogList.append(group);
   }
   catalogStatus.textContent = `검색 결과 ${filtered.length}개 / 전체 문서 ${documents.length}개`;
-  if (!documents.length) catalogStatus.textContent += ' · 위에서 공식 문서를 등록해 주세요.';
-  else if (!filtered.length) catalogStatus.textContent += ' · 검색어를 바꿔 보세요. 선택한 자료는 유지됩니다.';
+  if (!documents.length) catalogStatus.textContent += ' · 새 자료 추가에서 페이지를 등록해 주세요.';
+  else if (!filtered.length) catalogStatus.textContent += ' · 도메인이나 검색어를 바꿔 보세요. 선택한 자료는 유지됩니다.';
   if (catalogOutdated) {
     catalogStatus.textContent = catalogLoaded
       ? `${catalogStatus.textContent} · 이전 목록입니다. 페이지를 새로고침해 주세요.`
@@ -227,19 +269,43 @@ function renderCatalog() {
 catalogSearch.addEventListener('input', () => {
   if (!busy && !loadingDocuments) renderCatalog();
 });
+catalogDomain.addEventListener('change', () => {
+  if (!busy && !loadingDocuments) renderCatalog();
+});
 
 async function readJSON(response) {
-  const data = await response.json();
+  let data;
+  try {
+    data = await response.json();
+  } catch (error) {
+    throw new Error('서버 응답 형식을 확인하지 못했습니다. 페이지를 새로고침하고 웹 서버 CMD의 오류를 확인해 주세요.');
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('서버 응답 형식을 확인하지 못했습니다. 페이지를 새로고침하고 웹 서버 CMD의 오류를 확인해 주세요.');
+  }
   if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : '요청을 처리하지 못했습니다.');
   return data;
+}
+
+async function requestJSON(url, options) {
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch (error) {
+    throw new Error('웹 서버에 연결하지 못했습니다. 웹 서버 CMD에서 main.py 실행 상태를 확인한 뒤 다시 시도해 주세요.');
+  }
+  return readJSON(response);
 }
 
 function clearAnswer() {
   evidenceVersion++;
   pendingEvidence = null;
+  defaultEvidence = null;
   evidenceButtons = [];
   answer.textContent = '질문을 보내면 근거 문장과 출처 번호가 표시됩니다.';
   answerState.textContent = '';
+  responseTime.textContent = '';
+  responseTime.hidden = true;
   sources.replaceChildren();
   sourceSection.hidden = true;
   if (original.open && originalCache?.id === documentSelect.value) renderOriginal();
@@ -318,7 +384,7 @@ function renderOriginal() {
   if (!originalCache || originalCache.id !== documentSelect.value || !original.open) return;
   renderOriginalMetadata(originalCache.metadata);
   const { text, source } = originalCache;
-  const target = pendingEvidence;
+  const target = pendingEvidence || defaultEvidence;
   if (!target || target.documentId !== originalCache.id || target.version !== evidenceVersion) {
     originalText.textContent = text;
     originalStatus.textContent = '';
@@ -345,7 +411,7 @@ function renderOriginal() {
   highlight.setAttribute('aria-label', `답변 근거 ${citation.number}`);
   after.textContent = characters.slice(citation.end).join('');
   originalText.replaceChildren(before, highlight, after);
-  originalStatus.textContent = `답변 근거 [${citation.number}]를 원문에 강조했습니다.`;
+  originalStatus.textContent = `답변 근거 [${citation.number}]를 노란 배경·굵은 글씨·밑줄로 표시했습니다.`;
   highlight.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   highlight.focus({ preventScroll: true });
 }
@@ -369,7 +435,7 @@ async function loadOriginal() {
   clearOriginalMetadata();
   ticket.promise = (async () => {
     try {
-      const data = await readJSON(await fetch(`/api/documents/${encodeURIComponent(selectedId)}`));
+      const data = await requestJSON(`/api/documents/${encodeURIComponent(selectedId)}`);
       if (selectedId !== documentSelect.value || version !== documentVersion) return;
       if (data.id !== selectedId || typeof data.document?.text !== 'string' || typeof data.document.source !== 'string') {
         throw new Error('원문 정보를 확인할 수 없습니다.');
@@ -399,15 +465,16 @@ async function loadDocuments(preferredId = documentSelect.value) {
   loadingDocuments = true;
   syncControls();
   try {
-    const data = await readJSON(await fetch('/api/documents'));
+    const data = await requestJSON('/api/documents');
     documents = data.documents;
     catalogLoaded = true;
     catalogOutdated = false;
+    refreshDomainFilter();
     documentSelect.replaceChildren();
     for (const doc of data.documents) {
       const option = document.createElement('option');
       option.value = doc.id;
-      option.textContent = `${doc.title} · ${documentIdentity(doc)} · 검색 구간 ${doc.chunk_count}개`;
+      option.textContent = `${domainLabel(documentDomain(doc))} · ${doc.title} · ${documentIdentity(doc)} · 검색 구간 ${doc.chunk_count}개`;
       documentSelect.append(option);
     }
     if (!data.documents.length) {
@@ -415,7 +482,7 @@ async function loadDocuments(preferredId = documentSelect.value) {
       option.value = '';
       option.textContent = '저장된 자료가 없습니다.';
       documentSelect.append(option);
-      status.textContent = '저장된 자료가 없습니다. 위에서 공식 문서 URL을 등록해 주세요.';
+      status.textContent = '저장된 자료가 없습니다. 새 자료 추가에서 페이지 URL을 등록해 주세요.';
       renderCatalog();
       return true;
     }
@@ -452,17 +519,18 @@ async function registerDocument(url, endpoint, actionButton, actionStatus) {
   clearDocumentContext();
   syncControls();
   try {
-    const data = await readJSON(await fetch(endpoint, {
+    const data = await requestJSON(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url })
-    }));
+    });
     const refreshed = await loadDocuments(data.document.id);
     clearDocumentContext();
     if (!refreshed || documentSelect.value !== data.document.id) {
       actionStatus.textContent = '등록은 완료했지만 자료 목록을 갱신하지 못했습니다. 페이지를 새로고침해 주세요.';
     } else {
       catalogSearch.value = '';
+      catalogDomain.value = '';
       renderCatalog();
       actionStatus.textContent = data.status === 'reused'
         ? '이미 등록된 자료입니다. 기존 자료를 선택했습니다.'
@@ -476,8 +544,6 @@ async function registerDocument(url, endpoint, actionButton, actionStatus) {
     syncControls();
   }
 }
-registerButton.addEventListener('click', () => registerDocument(sourceURL.value.trim(),
-  '/api/documents/import-url', registerButton, registrationStatus));
 domainButton.addEventListener('click', () => {
   if (loadingDomains || !allowedDomains.length) return;
   return registerDocument(domainURL.value.trim(), '/api/documents/import-domain-url', domainButton, domainStatus);
@@ -496,15 +562,21 @@ form.addEventListener('submit', async event => {
   clearAnswer();
   const replyVersion = evidenceVersion;
   answer.textContent = '관련 자료를 찾고 답변의 근거를 확인하고 있습니다.';
+  answerState.textContent = '답변을 기다리는 중입니다.';
+  answer.setAttribute('aria-busy', 'true');
+  const startedAt = performance.now();
   try {
-    const data = await readJSON(await fetch('/api/rag', {
+    const data = await requestJSON('/api/rag', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message, document_id: documentId })
-    }));
+    });
+    const elapsedSeconds = Math.max(0, (performance.now() - startedAt) / 1000);
     answer.textContent = data.answer;
     const labels = { grounded: '자료의 근거 문장을 확인했습니다.', insufficient: '자료에서 답변 근거를 찾지 못했습니다.', blocked: '근거 형식을 확인하지 못해 답변을 제한했습니다.' };
     answerState.textContent = labels[data.status] || '';
+    defaultEvidence = data.sources?.length
+      ? { source: data.sources[0], documentId, version: replyVersion } : null;
     for (const source of data.sources || []) {
       const item = document.createElement('li');
       const title = document.createElement('strong');
@@ -524,14 +596,18 @@ form.addEventListener('submit', async event => {
       sources.append(item);
     }
     sourceSection.hidden = !data.sources?.length;
+    if (original.open && originalCache?.id === documentId) renderOriginal();
+    responseTime.textContent = `응답 대기 ${elapsedSeconds.toFixed(2)}초 · 요청 전송부터 응답 수신까지`;
+    responseTime.hidden = false;
   } catch (error) {
     answerState.textContent = '실행 상태를 확인해 주세요.';
     answer.textContent = error.message || '연결 중 오류가 발생했습니다.';
   } finally {
+    answer.setAttribute('aria-busy', 'false');
     busy = false;
     button.textContent = '자료에 질문하기';
     syncControls();
   }
 });
 
-Promise.all([loadSupportedSources(), loadAllowedDomains(), loadDocuments()]);
+Promise.all([loadAllowedDomains(), loadDocuments()]);

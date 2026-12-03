@@ -15,8 +15,8 @@ from knowledge_store import embed_texts
 from rag import answer_question
 from scripts.ingest_python_methods import download as download_python, register_document as register_python
 from official_sources import SOURCES, ingest_url, validate_url
-from domain_network import load_domains, validate_page_url
-from domain_ingestion import ingest_page
+from domain_network import load_domains, validate_page_url, add_domain, DEFAULT_POLICY
+from domain_ingestion import ingest_page, PageExtractionError
 
 BASE = Path(__file__).resolve().parent
 MODEL = "qwen3:4b-instruct-2507-q4_K_M"
@@ -86,7 +86,7 @@ class LocalServer(ThreadingHTTPServer):
     allow_reuse_address = False
 
     def __init__(self, address, model_call=None, data_root=None, rag_call=None, ingest_call=None, url_ingest_call=None,
-                 domain_ingest_call=None, allowed_domains=None):
+                 domain_ingest_call=None, allowed_domains=None, domain_policy_path=None):
         super().__init__(address, Handler)
         self.model_call = call_ollama if model_call is None else model_call
         self.model_lock = threading.Lock()
@@ -94,12 +94,13 @@ class LocalServer(ThreadingHTTPServer):
         self.rag_call = call_rag if rag_call is None else rag_call
         self.ingest_call = call_python_ingestion if ingest_call is None else ingest_call
         self.url_ingest_call = ingest_url if url_ingest_call is None else url_ingest_call
-        self.allowed_domains = load_domains() if allowed_domains is None else tuple(allowed_domains)
+        self.domain_policy_path = DEFAULT_POLICY if domain_policy_path is None else Path(domain_policy_path)
+        self.allowed_domains = load_domains(self.domain_policy_path) if allowed_domains is None else tuple(allowed_domains)
         self.domain_ingest_call = ingest_page if domain_ingest_call is None else domain_ingest_call
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "CustomAI/0.6.0"
+    server_version = "CustomAI/0.7.1"
     sys_version = ""
 
     def setup(self):
@@ -150,7 +151,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == '/api/allowed-domains':
             self.send_json(200, {'domains': list(self.server.allowed_domains), 'mode': 'single-page',
-                                 'max_pages_per_request': 1})
+                                 'max_pages_per_request': 1, 'can_add_domains': True})
             return
         if path.startswith('/api/documents/'):
             document_id = path[len('/api/documents/'):]
@@ -182,7 +183,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.host_ok():
             return
         route = urlsplit(self.path).path
-        if route not in {"/api/chat", "/api/rag", "/api/documents/import-python", "/api/documents/import-url", "/api/documents/import-domain-url"}:
+        if route not in {"/api/chat", "/api/rag", "/api/allowed-domains", "/api/documents/import-python", "/api/documents/import-url", "/api/documents/import-domain-url"}:
             self.send_json(404, {"detail": "API를 찾을 수 없습니다."})
             return
         port = self.server.server_address[1]
@@ -208,6 +209,25 @@ class Handler(BaseHTTPRequestHandler):
                 data = json.loads(raw)
             except (ValueError, UnicodeError):
                 raise AppError(400, "JSON 형식을 확인해 주세요.")
+            if route == '/api/allowed-domains':
+                if not isinstance(data, dict) or set(data) != {'domain'} or urlsplit(self.path).query:
+                    raise AppError(422, 'domain 필드에 도메인 이름 하나를 입력해 주세요.')
+                if not self.server.model_lock.acquire(blocking=False):
+                    raise AppError(409, '이전 등록 또는 질문을 처리 중입니다. 잠시 후 다시 시도해 주세요.')
+                try:
+                    try:
+                        hosts, added = add_domain(data['domain'], self.server.domain_policy_path)
+                        self.server.allowed_domains = hosts
+                    except ValueError as exc:
+                        raise AppError(422, str(exc))
+                    except OSError:
+                        raise AppError(500, '도메인 설정을 저장하지 못했습니다. 파일 권한과 저장 공간을 확인해 주세요.')
+                finally:
+                    self.server.model_lock.release()
+                self.send_json(201 if added else 200, {'status': 'added' if added else 'exists',
+                                                      'domain': data['domain'].strip().lower(),
+                                                      'domains': list(hosts)})
+                return
             if route in {'/api/documents/import-python', '/api/documents/import-url', '/api/documents/import-domain-url'}:
                 source = None
                 domain_request = route.endswith('/import-domain-url')
@@ -231,6 +251,8 @@ class Handler(BaseHTTPRequestHandler):
                         result = (self.server.domain_ingest_call(source, self.server.data_root, self.server.allowed_domains)
                                   if domain_request else self.server.url_ingest_call(source, self.server.data_root) if source
                                   else self.server.ingest_call(self.server.data_root))
+                    except PageExtractionError as exc:
+                        raise AppError(422, '페이지 본문을 추출하지 못했습니다. ' + str(exc))
                     except (TimeoutError, socket.timeout):
                         raise AppError(504, '공식 문서 등록 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.')
                     except (OSError, http.client.HTTPException):

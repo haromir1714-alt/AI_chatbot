@@ -17,7 +17,7 @@ from domain_network import load_domains, normalize_domain, validate_page_url
 
 MODELS = ('qwen3:4b-instruct-2507-q4_K_M', 'qwen3-embedding:0.6b')
 REMOTE = 'https://github.com/haromir1714-alt/AI_chatbot.git'
-# 기존 여덟 자료와 명시적으로 허용한 도메인의 수집 자료만 이전한다.
+# 기존 자료 ID는 구형 체크포인트 호환용이다. 현재 존재하는 자료와 허용 도메인 수집 자료만 이전한다.
 KNOWN = {
     '718a42b06f7e4c0ca88c3dfdce55dcec': 'sample://library_guide',
     '2a801a94f2b540bd8e0895db19f53ad4': 'sample://evening_library_guide',

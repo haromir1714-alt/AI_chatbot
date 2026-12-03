@@ -3,78 +3,95 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>커스텀 AI · 내 자료에 질문하기</title>
+  <meta name="description" content="저장한 문서를 선택하고 질문하면 원문 근거와 출처를 함께 확인하는 로컬 문서 챗봇입니다.">
+  <title>커스텀 AI · 문서에서 찾는 답변</title>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/app.js" defer></script>
 </head>
 <body>
-  <main>
-    <p class="eyebrow">커스텀 AI · 저장 자료로 답하기</p>
-    <h1>내 자료에서 찾고,<br>근거와 함께 답합니다.</h1>
-    <p class="intro">질문할 자료를 고르면 그 자료에서 답변의 근거를 찾습니다.</p>
-    <p class="notice">저장한 공식 문서와 시험 자료에서 근거를 찾습니다. 답변은 선택한 자료의 원문을 인용합니다.</p>
-    <section class="registration" aria-labelledby="registration-title">
-      <h2 id="registration-title">자료 추가</h2>
-      <p>Python 3.12 공식 문서의 자료구조와 제어 흐름 설명을 지원합니다. URL을 입력하거나 아래 목록에서 고르세요. 같은 자료는 재사용합니다.</p>
-      <p>내용이 바뀌면 이전 자료를 남기고 새 문서로 등록합니다. 등록에 실패해도 기존 자료는 유지됩니다.</p>
-      <label for="source-choice">등록할 공식 자료 고르기</label>
-      <select id="source-choice" aria-describedby="source-choice-status" disabled><option value="">직접 주소 입력</option></select>
-      <p id="source-choice-status" role="status" aria-live="polite">지원 자료 목록을 불러오는 중…</p>
-      <button id="reload-sources" type="button" class="secondary" hidden disabled>지원 목록 다시 불러오기</button>
-      <label for="source-url">공식 문서 URL</label>
-      <input id="source-url" type="url" list="supported-urls" maxlength="2048" value="https://docs.python.org/3.12/tutorial/datastructures.html#more-on-lists" aria-describedby="url-help" autocomplete="off" spellcheck="false">
-      <datalist id="supported-urls"></datalist>
-      <p id="url-help">지원 목록에 있는 두 페이지의 여섯 주소를 등록할 수 있습니다. 자료를 고른 뒤 등록 버튼을 누르세요. 리스트 메서드 외에는 코드 예제를 제외한 설명 문단을 저장합니다. ‘검색 구간’은 한 문서의 설명을 나눈 수입니다.</p>
-      <button id="register-python" type="button" disabled>공식 문서 URL 등록</button>
-      <p id="registration-status" role="status" aria-live="polite"></p>
+  <a class="skip-link" href="#workspace">질문 영역으로 이동</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#top" aria-label="커스텀 AI 처음으로">
+        <span class="brand-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 5h5a3 3 0 0 1 3 3v12a4 4 0 0 0-4-2H4V5h1Zm8 3a3 3 0 0 1 3-3h4v13h-4a4 4 0 0 0-3 2" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+        <span>커스텀 AI<small>내 문서와 나누는 대화</small></span>
+      </a>
+      <nav aria-label="페이지 안내"><span class="local-badge">로컬 문서 기반</span><a id="about-link" href="#about">처음이라면</a></nav>
+    </div>
+  </header>
+  <main id="top">
+    <section class="page-intro" aria-labelledby="page-title">
+      <div><p class="eyebrow">MY KNOWLEDGE WORKSPACE</p><h1 id="page-title">답변의 시작은, 내 자료에서.</h1><p class="intro">문서를 고르고 질문하세요. 답변에 사용한 원문까지 함께 확인할 수 있습니다.</p></div>
+      <ol class="steps" aria-label="사용 순서"><li><span>1</span>자료 선택</li><li><span>2</span>질문 작성</li><li><span>3</span>근거 확인</li></ol>
     </section>
-    <section class="registration" aria-labelledby="domain-title">
-      <h2 id="domain-title">허용 도메인의 페이지 추가</h2>
-      <p id="domain-policy-status" role="status" aria-live="polite">허용 도메인을 확인하는 중…</p>
-      <button id="reload-domains" type="button" class="secondary" hidden disabled>허용 목록 다시 불러오기</button>
-      <label for="domain-url">학습 자료로 저장할 페이지 URL</label>
-      <input id="domain-url" type="url" maxlength="2048" value="https://ko.javascript.info/intro" aria-describedby="domain-help" spellcheck="false" autocomplete="off">
-      <p id="domain-help">지정한 도메인의 HTTPS 강의 페이지를 한 번에 하나씩 저장합니다. 본문 텍스트를 발췌하며 코드 블록·댓글·탐색 메뉴는 제외합니다. 다른 페이지의 링크는 자동 수집하지 않습니다. 모델 자체를 재훈련하지 않습니다.</p>
-      <button id="register-domain" type="button" disabled>이 페이지를 자료로 등록</button>
-      <p id="domain-registration-status" role="status" aria-live="polite"></p>
-    </section>
-    <p id="status" role="status">저장 자료 확인 중…</p>
-    <section class="catalog" aria-labelledby="catalog-title">
-      <h2 id="catalog-title">등록 자료 찾기</h2>
-      <label for="catalog-search">제목·출처·자료 ID 검색</label>
-      <input id="catalog-search" type="search" maxlength="200" placeholder="예: range, 야간, 자료 ID 일부" aria-describedby="catalog-status catalog-help" disabled>
-      <p id="catalog-help">같은 제목의 자료는 자료 ID로 구분할 수 있습니다. ID는 등록 순서를 나타내지 않습니다.</p>
-      <p id="catalog-status" role="status" aria-live="polite">자료 목록을 불러오는 중…</p>
-      <ul id="catalog-list" aria-label="등록 자료 검색 결과"></ul>
-    </section>
-    <form id="chat-form">
-      <label for="document">답변에 사용할 자료</label>
-      <select id="document" required disabled><option value="">자료를 불러오는 중…</option></select>
-      <p id="selected-document" class="selected-document">자료를 선택해 주세요.</p>
-      <label for="message">질문</label>
-      <textarea id="message" maxlength="1000" rows="4" required placeholder="예: 평일 도서관은 몇 시에 열고 몇 시에 닫나요?"></textarea>
-      <button id="send" type="submit" disabled>자료에 질문하기</button>
-    </form>
-    <section aria-labelledby="answer-title">
-      <h2 id="answer-title">답변</h2>
-      <p id="answer-state" role="status"></p>
-      <p id="answer" aria-live="polite">질문을 보내면 근거 문장과 출처 번호가 표시됩니다.</p>
-      <div id="sources-section" hidden>
-        <h3>답변에 사용한 근거</h3>
-        <ol id="sources"></ol>
+    <div class="app-layout">
+      <aside class="library" aria-label="자료 보관함">
+        <section class="catalog panel" aria-labelledby="catalog-title">
+          <div class="panel-heading"><div><p class="eyebrow">LIBRARY</p><h2 id="catalog-title">자료 보관함</h2></div><span class="section-number" aria-hidden="true">01</span></div>
+          <p id="status" role="status">저장 자료 확인 중…</p>
+          <label class="sr-only" for="catalog-search">제목·출처·자료 ID 검색</label>
+          <input id="catalog-search" type="search" maxlength="200" placeholder="자료 이름이나 출처 검색" aria-describedby="catalog-status catalog-help" disabled>
+          <label for="catalog-domain">도메인별 보기</label>
+          <select id="catalog-domain" disabled><option value="">모든 도메인</option></select>
+          <p id="catalog-status" role="status" aria-live="polite">자료 목록을 불러오는 중…</p>
+          <ul id="catalog-list" aria-label="등록 자료 검색 결과"></ul>
+          <p id="catalog-help" class="help-text">같은 제목은 자료 ID로 구분할 수 있습니다. 도메인 필터·검색을 바꿔도 현재 선택한 자료는 유지됩니다.</p>
+        </section>
+        <details class="add-material panel">
+          <summary><span>새 자료 추가</span><span class="summary-hint">펼치기</span></summary>
+          <p class="help-text">새 페이지를 저장한 뒤 질문할 수 있습니다. 같은 자료는 다시 만들지 않고 재사용합니다.</p>
+          <section class="registration" aria-labelledby="domain-title">
+            <h3 id="domain-title">도메인으로 자료 추가</h3>
+            <p id="domain-policy-status" role="status" aria-live="polite">허용 도메인을 확인하는 중…</p>
+            <button id="reload-domains" type="button" class="secondary" hidden disabled>허용 목록 다시 불러오기</button>
+            <label for="new-domain">새 도메인 이름 또는 사이트 주소</label>
+            <input id="new-domain" type="text" maxlength="2048" placeholder="예: example.org 또는 https://example.org/" autocomplete="off" spellcheck="false" aria-describedby="domain-name-help">
+            <p id="domain-name-help" class="help-text">도메인 이름이나 HTTPS 사이트 주소를 붙여넣으세요. 주소에서 도메인을 추출하며 페이지는 한 개씩 저장합니다.</p>
+            <button id="add-domain" type="button" class="secondary" disabled>도메인 추가</button>
+            <p id="domain-add-status" role="status" aria-live="polite"></p>
+            <label for="domain-url">저장할 페이지 URL</label>
+            <input id="domain-url" type="url" maxlength="2048" value="https://ko.javascript.info/intro" aria-describedby="domain-help" spellcheck="false" autocomplete="off">
+            <p id="domain-help" class="help-text">허용된 HTTPS 페이지를 하나씩 저장합니다. 본문을 발췌하며 코드 블록·댓글·탐색 메뉴와 다른 페이지는 포함하지 않습니다.</p>
+            <button id="register-domain" type="button" disabled>이 페이지를 자료로 등록</button>
+            <p id="domain-registration-status" role="status" aria-live="polite"></p>
+          </section>
+          <p class="help-text">내용이 바뀌면 이전 자료를 남기고 새 문서로 등록합니다. 등록에 실패해도 기존 자료는 유지됩니다.</p>
+        </details>
+      </aside>
+      <div id="workspace" class="workspace" tabindex="-1">
+        <section class="question-panel panel" aria-labelledby="question-title">
+          <div class="panel-heading"><div><p class="eyebrow">ASK YOUR DOCUMENT</p><h2 id="question-title">어떤 내용이 궁금한가요?</h2></div><span class="section-number" aria-hidden="true">02</span></div>
+          <form id="chat-form">
+            <label for="document">질문할 자료</label>
+            <select id="document" required disabled><option value="">자료를 불러오는 중…</option></select>
+            <p id="selected-document" class="selected-document">자료를 선택해 주세요.</p>
+            <label for="message">질문 작성</label>
+            <textarea id="message" maxlength="1000" rows="3" required placeholder="선택한 자료에서 알고 싶은 내용을 질문해 보세요."></textarea>
+            <div class="question-actions"><p class="help-text">선택한 문서 하나에서만 근거를 찾습니다.</p><button id="send" type="submit" disabled>자료에 질문하기</button></div>
+          </form>
+        </section>
+        <section class="answer-panel panel" aria-labelledby="answer-title">
+          <div class="panel-heading"><div><p class="eyebrow">ANSWER & EVIDENCE</p><h2 id="answer-title">원문으로 확인하는 답변</h2></div><span class="section-number" aria-hidden="true">03</span></div>
+          <p id="answer-state" role="status"></p>
+          <p id="response-time" hidden></p>
+          <p id="answer" aria-live="polite">질문을 보내면 근거 문장과 출처 번호가 표시됩니다.</p>
+          <div id="sources-section" hidden><h3>답변에 사용한 근거</h3><ol id="sources"></ol></div>
+          <details id="original" class="original-panel">
+            <summary>선택한 자료의 원문 보기</summary>
+            <p class="help-text">답변에 근거가 있으면 첫 번째 근거를 자동으로 강조합니다. 다른 근거는 출처의 ‘원문에서 확인’을 누르세요.</p>
+            <div id="original-metadata" hidden><h3>저장 자료 정보</h3><dl id="original-metadata-fields"></dl><p>수집 시각은 저장본을 만든 때이며, 원문 사이트의 게시·수정 시각이나 최신 여부를 뜻하지 않습니다.</p></div>
+            <p id="original-status" role="status" aria-live="polite"></p>
+            <pre id="original-text">자료를 선택해 주세요.</pre>
+          </details>
+        </section>
+        <details id="about" class="about-panel panel">
+          <summary>이 서비스는 어떻게 사용하나요?</summary>
+          <div class="guide-grid"><div><h3>1. 자료 고르기</h3><p>자료 보관함에서 문서를 선택하세요. 필요한 자료가 없으면 ‘새 자료 추가’를 펼쳐 등록합니다.</p></div><div><h3>2. 질문하기</h3><p>선택한 문서에 대해 질문하세요. 문서에 답이 없으면 근거를 찾지 못했다는 안내가 표시됩니다.</p></div><div><h3>3. 직접 확인하기</h3><p>답변 출처의 ‘원문에서 확인’을 누르면 저장된 원문의 해당 위치가 강조됩니다.</p></div></div>
+          <p class="notice">답변은 저장한 원문을 인용합니다. 원문이 질문에 맞는지는 출처와 함께 확인해 주세요. 자료 등록은 검색용 저장이며 모델 자체를 재훈련하지 않습니다.</p>
+        </details>
       </div>
-    </section>
-    <details id="original">
-      <summary>선택한 자료의 원문 보기</summary>
-      <div id="original-metadata" hidden>
-        <h3>저장 자료 정보</h3>
-        <dl id="original-metadata-fields"></dl>
-        <p>수집 시각은 이 저장본을 만든 때입니다. 원문 사이트의 게시·수정 시각이나 현재 최신 여부를 뜻하지 않습니다.</p>
-      </div>
-      <p id="original-status" role="status" aria-live="polite"></p>
-      <pre id="original-text">자료를 선택해 주세요.</pre>
-    </details>
-    <footer>질문과 답변을 앱의 파일이나 데이터베이스에 저장하지 않습니다.</footer>
+    </div>
+    <footer><span class="footer-brand">커스텀 AI</span><span>질문과 답변을 앱의 파일이나 데이터베이스에 저장하지 않습니다.</span></footer>
   </main>
 </body>
 </html>

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { boot, reply, deferred, first } = require('./web_ui_harness.cjs');
+const { boot, reply, deferred, first , catalogCards } = require('./web_ui_harness.cjs');
 const page = { id: 'c'.repeat(32), title: '시험용 강의 본문', source: 'https://ko.javascript.info/intro', chunk_count: 4 };
 
 test('allowed page registration uses its own endpoint and selects the new document', async () => {
@@ -18,17 +18,17 @@ test('allowed page registration uses its own endpoint and selects the new docume
   assert.equal(submitted.url, page.source);
   assert.equal(ui.document.value, page.id);
   assert.match(ui['domain-registration-status'].textContent, /등록하고 선택/);
-  assert.equal(ui['catalog-list'].children.length, 2);
+  assert.equal(catalogCards(ui).length, 2);
 });
 
-test('pending domain registration locks both registration paths and recovers after failure', async () => {
+test('pending domain registration locks operations and recovers after failure', async () => {
   const gate = deferred();
   const ui = await boot(async url => url === '/api/documents'
     ? reply({ documents: [first] }) : gate.promise);
   ui['catalog-search'].value = 'Existing';
   await ui['catalog-search'].emit('input');
   const pending = ui['register-domain'].emit('click');
-  for (const id of ['register-domain', 'register-python', 'domain-url', 'source-url', 'send', 'document', 'catalog-search']) {
+  for (const id of ['register-domain', 'register-domain', 'domain-url', 'domain-url', 'send', 'document', 'catalog-search']) {
     assert.equal(ui[id].disabled, true, id);
   }
   gate.resolve(reply({ detail: 'Blocked URL' }, false));
@@ -37,7 +37,7 @@ test('pending domain registration locks both registration paths and recovers aft
   assert.equal(ui['catalog-search'].value, 'Existing');
   assert.match(ui['domain-registration-status'].textContent, /Blocked URL/);
   assert.equal(ui['register-domain'].disabled, false);
-  assert.equal(ui['register-python'].disabled, false);
+  assert.equal(ui['register-domain'].disabled, false);
   assert.equal(ui['register-domain'].textContent, '이 페이지를 자료로 등록');
 });
 
@@ -48,7 +48,7 @@ test('a pending question blocks domain registration and policy reload', async ()
     if (url === '/api/documents') return reply({ documents: [first] });
     mutations++;
     return gate.promise;
-  }, undefined, async () => { policies++; return reply({ domains: ['ko.javascript.info'], mode: 'single-page', max_pages_per_request: 1 }); });
+  }, async () => { policies++; return reply({ domains: ['ko.javascript.info'], mode: 'single-page', max_pages_per_request: 1 }); });
   ui.message.value = 'Question';
   const pending = ui['chat-form'].emit('submit');
   await ui['register-domain'].emit('click');
@@ -60,13 +60,12 @@ test('a pending question blocks domain registration and policy reload', async ()
   assert.equal(ui['register-domain'].disabled, false);
 });
 
-test('missing policy disables only domain registration and retry restores it', async () => {
+test('missing policy disables registration but keeps questions available and retry restores it', async () => {
   let fail = true;
-  const ui = await boot(async () => reply({ documents: [first] }), undefined, async () => fail
+  const ui = await boot(async () => reply({ documents: [first] }), async () => fail
     ? reply({ detail: 'Server unavailable' }, false)
     : reply({ domains: ['ko.javascript.info'], mode: 'single-page', max_pages_per_request: 1 }));
   assert.equal(ui['register-domain'].disabled, true);
-  assert.equal(ui['register-python'].disabled, false);
   assert.equal(ui.send.disabled, false);
   assert.equal(ui['reload-domains'].hidden, false);
   fail = false;
@@ -89,7 +88,7 @@ test('empty domain URL does not send a request or clear an answer', async () => 
 test('invalid or unsupported policy mode never enables the domain importer', async () => {
   for (const value of [{}, { domains: ['ko.javascript.info'], mode: 'crawl', max_pages_per_request: 5 },
     { domains: ['ko.javascript.info', 'ko.javascript.info'], mode: 'single-page', max_pages_per_request: 1 }]) {
-    const ui = await boot(async () => reply({ documents: [first] }), undefined, async () => reply(value));
+    const ui = await boot(async () => reply({ documents: [first] }), async () => reply(value));
     assert.equal(ui['register-domain'].disabled, true);
     assert.equal(ui['reload-domains'].hidden, false);
   }

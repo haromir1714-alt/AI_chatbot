@@ -40,28 +40,24 @@ function deferred() { let resolve; const promise = new Promise(r => { resolve = 
 const first = { id: 'a'.repeat(32), title: 'Existing sample', source: 'sample://test', chunk_count: 1 };
 const official = { id: 'b'.repeat(32), title: 'Python official', source: 'https://docs.python.org', chunk_count: 11 };
 
-const supported = [
-  { title: 'Python list methods', url: 'https://docs.python.org/3.12/tutorial/datastructures.html#more-on-lists' },
-  { title: 'Python range function', url: 'https://docs.python.org/3.12/tutorial/controlflow.html#the-range-function' }
-];
-
-async function boot(fetch, fetchSources = async () => reply({ sources: supported }),
-  fetchDomains = async () => reply({ domains: ['ko.javascript.info'], mode: 'single-page', max_pages_per_request: 1 })) {
+async function boot(fetch, fetchDomains = async () => reply({ domains: ['ko.javascript.info'], mode: 'single-page', max_pages_per_request: 1, can_add_domains: true }),
+  now = () => performance.now()) {
   const ids = ['chat-form', 'message', 'send', 'document', 'answer', 'answer-state', 'sources',
-    'sources-section', 'status', 'original', 'original-text', 'register-python', 'registration-status', 'source-url',
-    'catalog-search', 'catalog-status', 'catalog-list', 'selected-document',
-    'source-choice', 'source-choice-status', 'supported-urls', 'reload-sources', 'original-status',
+    'sources-section', 'response-time', 'status', 'original', 'original-text',
+    'catalog-search', 'catalog-domain', 'catalog-status', 'catalog-list', 'selected-document',
+    'original-status',
     'original-metadata', 'original-metadata-fields', 'domain-url', 'register-domain',
-    'domain-registration-status', 'domain-policy-status', 'reload-domains'];
+    'domain-registration-status', 'domain-policy-status', 'reload-domains', 'about-link', 'about', 'new-domain', 'add-domain', 'domain-add-status'];
   const elements = Object.fromEntries(ids.map(id => [id, new Element(id)]));
-  elements['source-url'].value = 'https://docs.python.org/3.12/tutorial/datastructures.html#more-on-lists';
   elements['domain-url'].value = 'https://ko.javascript.info/intro';
   elements['register-domain'].textContent = '이 페이지를 자료로 등록';
   const document = { querySelector: id => elements[id.slice(1)], createElement: tag => Object.assign(new Element(), { tagName: tag }) };
-  const routedFetch = (url, options) => url === '/api/supported-sources' ? fetchSources(url, options)
-    : url === '/api/allowed-domains' ? fetchDomains(url, options) : fetch(url, options);
-  await vm.runInNewContext(source, { document, fetch: routedFetch });
+  const routedFetch = (url, options) => url === '/api/allowed-domains' && (!options || options.method === 'GET')
+    ? fetchDomains(url, options) : fetch(url, options);
+  await vm.runInNewContext(source, { document, fetch: routedFetch, performance: { now }, URL });
   return elements;
 }
 
-module.exports = { Element, reply, deferred, first, official, supported, boot };
+function catalogCards(ui) { return ui['catalog-list'].children.flatMap(group => group.children[1].children); }
+
+module.exports = { Element, reply, deferred, first, official, boot, catalogCards };

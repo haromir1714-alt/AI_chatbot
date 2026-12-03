@@ -174,3 +174,59 @@ test('closing an original during a fetch stays closed and reopening uses cached 
   assert.equal(ui['original-text'].textContent, text);
   assert.equal(ui['original-text'].children.length, 0);
 });
+
+test('opening the original directly highlights the first current citation', async () => {
+  const quote = '원문 보기만 열어도 찾을 수 있는 근거입니다.';
+  const text = '😀 앞부분\n' + quote + '\n뒷부분';
+  const ui = await evidenceUI(text, [citation(text, quote)]);
+  ui.original.open = true;
+  await ui.original.emit('toggle');
+  assert.equal(ui['original-text'].textContent, text);
+  assert.equal(ui['original-text'].children[1].tagName, 'mark');
+  assert.equal(ui['original-text'].children[1].textContent, quote);
+  assert.equal(ui['original-text'].children[1].focused, true);
+  assert.match(ui['original-status'].textContent, /노란 배경.*굵은 글씨.*밑줄/);
+});
+
+test('an already open original highlights a new answer and respects an explicit second citation', async () => {
+  const text = '첫 번째 설명입니다.\n두 번째 설명입니다.';
+  const citations = [citation(text, '첫 번째 설명입니다.', 1), citation(text, '두 번째 설명입니다.', 2)];
+  const ui = await boot(async url => {
+    if (url === '/api/documents') return reply({ documents: [first] });
+    if (url === '/api/rag') return reply({ status: 'grounded', answer: '답변', sources: citations });
+    return reply({ id: first.id, document: { text, source: first.source } });
+  });
+  ui.original.open = true;
+  await ui.original.emit('toggle');
+  assert.equal(ui['original-text'].children.length, 0);
+  ui.message.value = '질문';
+  await ui['chat-form'].emit('submit');
+  assert.equal(ui['original-text'].children[1].textContent, citations[0].quote);
+  await ui.sources.children[1].children[3].emit('click');
+  assert.equal(ui['original-text'].children[1].textContent, citations[1].quote);
+  ui.original.open = false;
+  await ui.original.emit('toggle');
+  ui.original.open = true;
+  await ui.original.emit('toggle');
+  assert.equal(ui['original-text'].children[1].textContent, citations[1].quote);
+});
+
+test('switching documents clears the default citation before opening another original', async () => {
+  const oldText = '이전 문서에서 고른 근거입니다.';
+  const newText = '다른 문서의 일반 원문입니다.';
+  const ui = await boot(async url => {
+    if (url === '/api/documents') return reply({ documents: [first, official] });
+    if (url === '/api/rag') return reply({ status: 'grounded', answer: oldText, sources: [citation(oldText, oldText)] });
+    const id = url.split('/').at(-1);
+    return reply({ id, document: { text: id === first.id ? oldText : newText, source: id === first.id ? first.source : official.source } });
+  });
+  ui.message.value = '질문';
+  await ui['chat-form'].emit('submit');
+  ui.document.value = official.id;
+  await ui.document.emit('change');
+  ui.original.open = true;
+  await ui.original.emit('toggle');
+  assert.equal(ui['original-text'].textContent, newText);
+  assert.equal(ui['original-text'].children.length, 0);
+  assert.equal(ui['original-status'].textContent, '');
+});

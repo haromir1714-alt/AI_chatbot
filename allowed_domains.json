@@ -1,4 +1,8 @@
 {
   "version": 1,
-  "domains": ["ko.javascript.info"]
+  "domains": [
+    "ko.javascript.info",
+    "docs.python.org",
+    "developer.mozilla.org"
+  ]
 }

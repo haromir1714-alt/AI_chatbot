@@ -9,7 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.check_url_ingestion import hashes
+from scripts.check_helpers import hashes
 from knowledge_store import load_store
 
 URL = 'https://ko.javascript.info/intro'

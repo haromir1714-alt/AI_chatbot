@@ -235,7 +235,7 @@ class URLAPItests(unittest.TestCase):
             self.assertFalse(self.server.model_lock.locked())
         self.assertEqual(list_documents(self.root), [])
 
-    def test_supported_source_catalog_and_dynamic_picker_contract(self):
+    def test_legacy_catalog_and_domain_only_registration_ui(self):
         status, data = self.request(path='/api/supported-sources', method='GET')
         self.assertEqual(status, 200)
         self.assertEqual({item['url'] for item in data['sources']}, set(SOURCES))
@@ -244,8 +244,10 @@ class URLAPItests(unittest.TestCase):
             self.assertEqual(set(item), {'url', 'title'})
             self.assertEqual(validate_url(item['url']), item['url'])
             self.assertEqual(item['title'], SOURCES[item['url']][0])
-        self.assertIn('id="source-choice"', html)
-        self.assertIn('id="supported-urls"', html)
+        self.assertNotIn('id="source-choice"', html)
+        self.assertNotIn('id="register-python"', html)
+        for ident in ['add-domain', 'domain-url', 'register-domain', 'catalog-domain']:
+            self.assertIn('id="' + ident + '"', html)
         self.assertEqual(self.request(path='/api/documents/import-url', method='GET')[0], 404)
 
 

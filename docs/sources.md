@@ -1,47 +1,25 @@
-# 출처와 AI 활용 범위
+# 참고 자료와 출처
 
-- FastAPI 공식 First Steps: https://fastapi.tiangolo.com/tutorial/first-steps/
-- Ollama 공식 Generate a response: https://docs.ollama.com/api/generate
-- 조회일: 2026-11-29. route/app 구성, /api/generate의 model·prompt·stream·response 형식을 참고했다.
-- 의존성: FastAPI, Uvicorn, HTTPX. 자체 배포 시 각 패키지 배포본의 라이선스·NOTICE를 확인·보존한다.
-- 공식 프로젝트: https://github.com/fastapi/fastapi , https://github.com/encode/uvicorn , https://github.com/encode/httpx
-- 이번 코드·문서 초안은 ChatGPT가 작성했다. 문서의 예시 코드를 대량 복제한 것이 아니며, 사용자 직접 작성으로 표시하지 않는다.
-- 사용자 기여: Windows CMD에서 환경·가상환경·Ollama 명령을 실행하고 실제 결과를 제공했다.
-- AI 확인: 모의 API 검사, PDF 렌더링. 사용자 PC의 실제 웹 실행은 확인 대기다.
+## 구현 참고
 
-과제 기준: 사용자가 제공한 개인 텀프로젝트 공고와 수정된 최종 발표 공고(각 2쪽).
-프로젝트 운영 참고: local_knowledge_ai_restart_prompt.md.
-프롬프트·명령·응답 근거: 이 ChatGPT 대화 및 ai_log.md.
+- Python http.server: https://docs.python.org/3.12/library/http.server.html
+- Python http.client: https://docs.python.org/3.12/library/http.client.html
+- Ollama 생성API: https://docs.ollama.com/api/generate
+- Ollama 임베딩API: https://docs.ollama.com/api/embed
+- Ollama 구조화 출력: https://docs.ollama.com/capabilities/structured-outputs
 
-발표 글꼴: Noto Sans CJK 원본을 바탕으로 PDF 내 사용 글리프를 포함한 TrueType 형태로 삽입.
-원본 Noto 글꼴은 SIL Open Font License 1.1이며, 개별 변환 글꼴 파일은 앱 ZIP에 배포하지 않는다.
-앱 화면은 Windows의 맑은 고딕 등 시스템 글꼴을 사용한다.
+현재 서버는 Python 기본 모듈과 로컬 Ollama를 사용합니다. FastAPI·Uvicorn·HTTPX는 초기 시도이며 현재 실행 의존성이 아닙니다. 위 링크는 개발 참고 목록이며 오늘 새로 조회했다고 표시하지 않습니다.
 
+## 저장한 자료
 
-## 현재 기본 모듈 서버의 참고 자료 / 2026-11-29
+- Python 자료구조: https://docs.python.org/3.12/tutorial/datastructures.html
+- Python 제어 흐름: https://docs.python.org/3.12/tutorial/controlflow.html
+- 자바스크립트란?: https://ko.javascript.info/intro
+- MDN Web Docs 첫 화면: https://developer.mozilla.org/ko/ (이 한 페이지의 공통 main 발췌)
+- samples/의 기본 도서관 문서1개는 시험용 가상 자료입니다. sample://는 실제 웹 주소가 아닙니다.
 
-- Python 공식 http.server: https://docs.python.org/3.12/library/http.server.html
-- Python 공식 http.client: https://docs.python.org/3.12/library/http.client.html
-- Python 공식 urllib.request(대안 검토): https://docs.python.org/3.12/library/urllib.request.html
-- 현재 구현은 http.server와 http.client를 사용한다. 최초 FastAPI 문서는 이전 구현 출처다.
-- http.server는 공개 서비스의 운영 서버로 권장되지 않으므로 현재는 로컬 연결 확인용이다.
+페이지 전체가 아닌 지원 설명 본문을 발췌합니다. 저장 시각은 저장본을 만든 때이며 사이트 수정 시각이나 최신성 증명이 아닙니다. 코드 블록·댓글·다른 페이지 등의 제외 범위는 사용 화면에도 표시합니다.
 
+## 제작과 기여
 
-다음 단계 임베딩 검사 참고: https://docs.ollama.com/api/embed (2026-11-29 조회).
-input 배열과 embeddings 배열 응답을 참고했으며 모델의 실제 반환 차원은 실행 후 확인한다.
-
-
-- 검색 방식 참고: https://docs.ollama.com/capabilities/embeddings (2026-11-29 조회).
-  문서·질문에 같은 모델을 사용하고 코사인 유사도로 관련 구간을 검색하는 기본 방식을 참고했다.
-- samples/library_guide.txt는 AI가 작성한 가상 시험 문서다. 실제 기관 정책이나 외부 원문 출처가 아니다.
-- source의 sample://library_guide는 내부 시험 식별자이며 접속 가능한 웹 출처 링크가 아니다.
-
-
-- Ollama JSON 스키마: https://docs.ollama.com/capabilities/structured-outputs
-- /api/generate format·system·response: https://docs.ollama.com/api/generate
-- 조회일 2026-11-29. Pydantic 예제 의존 없이 스키마 dict를 직접 작성했다.
-- 이 스키마 검증은 구조·인용의 존재를 확인하며 사실 정확성·관련성 검증과 구분한다.
-
-
-samples/evening_library_guide.txt는 AI가 작성한 범위 시험용 가상 자료다. 실제 기관 정책이 아니다.
-사용자 실제 수집 분야 선택: 프로그래밍 공식 문서. 정확한 첫 URL은 아직 수집하지 않았다.
+PDF는 ReportLab과 Windows의 맑은 고딕 글꼴을 사용하며 글꼴을 PDF에 포함합니다. 글꼴 파일 자체를 저장소에 배포하지 않습니다. 웹은 시스템 글꼴을 사용합니다. ChatGPT는 코드·문서·검사 지원에 활용했고 사용자의 실제 수행은 ai_log.md와 보고서에서 구분합니다.

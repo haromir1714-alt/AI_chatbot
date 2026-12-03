@@ -14,7 +14,7 @@ async function main() {
       if (url === '/api/rag') return reply(item.result);
       assert.equal(url, '/api/documents/' + item.document_id);
       return reply(item.original);
-    }, async () => reply(record.supported_sources));
+    });
     ui.document.value = item.document_id;
     await ui.document.emit('change');
     ui.message.value = item.question;
